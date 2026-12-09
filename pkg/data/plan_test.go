@@ -66,6 +66,43 @@ func TestNew_ValuesAndCredentials(t *testing.T) {
 	assert.Equal(t, map[string]string{"username": "shop", "password": "given"}, c.Data, "a declared password is used as is")
 }
 
+// A user's credentials Secret is named as a Kubernetes object, so a user a
+// name can't hold (an underscore, an upper-case letter) still gets one; the
+// user itself is kept as given everywhere else. One data service has one
+// user, so two users cleaning to the same name can't share a Secret.
+func TestNew_SecretNameFromUser(t *testing.T) {
+	for user, want := range map[string]string{"shop_app": "shop-app", "ShopApp": "shopapp"} {
+		t.Run(user, func(t *testing.T) {
+			ds := DataService{User: user}
+			p, err := New(&Spec{
+				Postgres: &PostgresSpec{DataService: ds},
+				Mariadb:  &MariadbSpec{DataService: ds},
+				Rabbitmq: &RabbitmqSpec{DataService: ds},
+			}, fixed)
+			require.NoError(t, err)
+
+			secrets := map[string]Secret{}
+			for _, c := range p.Credentials {
+				secrets[c.Name] = c
+			}
+			for _, svc := range []string{Postgres, Mariadb, Rabbitmq} {
+				name := svc + "-" + want
+				require.Contains(t, secrets, name, svc)
+				assert.Equal(t, user, p.Conns[svc]["user"], svc)
+			}
+			assert.Equal(t, user, secrets["postgres-"+want].Data["username"])
+			assert.Equal(t, user, secrets["rabbitmq-"+want].Data["username"])
+
+			pg := p.Values[Postgres].(map[string]any)[Postgres].(map[string]any)
+			assert.Equal(t, map[string]any{"login": true, "password": map[string]any{"secretName": "postgres-" + want}},
+				pg["roles"].(map[string]any)[user])
+			m := p.Values[Mariadb].(map[string]any)[Mariadb].(map[string]any)
+			assert.Equal(t, map[string]any{"secretName": "mariadb-" + want},
+				m["users"].(map[string]any)[user].(map[string]any)["password"])
+		})
+	}
+}
+
 // export writes every field of the listed tools as TOOL_FIELD; define maps
 // the app's own keys to tool.field.
 func TestNew_Outputs(t *testing.T) {

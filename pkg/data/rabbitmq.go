@@ -28,7 +28,7 @@ func (s rabbitmq) plan(r resolved, _ func() string) part {
 	if len(vhosts) == 0 {
 		vhosts = []string{defaultVhost}
 	}
-	secret := "rabbitmq-" + r.User
+	secret := objectName(Rabbitmq, r.User)
 	perms := map[string]any{}
 	for _, v := range vhosts {
 		perms[v] = map[string]any{"configure": ".*", "write": ".*", "read": ".*"}
