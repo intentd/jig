@@ -2,6 +2,7 @@ package kubectl
 
 import (
 	"context"
+	"github.com/intentd/tools/condition"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -14,7 +15,7 @@ import (
 )
 
 func TestAssertPortForwardOutput(t *testing.T) {
-	e := spec.KubectlPortForward{Path: "/healthz", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "ok"}}}
+	e := spec.KubectlPortForward{Path: "/healthz", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "ok"}}}}
 	if err := assertPortForwardOutput(context.Background(), "", `{"status":"ok"}`, e, "pod/inrun-runtime-0"); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}

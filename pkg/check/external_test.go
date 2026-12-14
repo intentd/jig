@@ -49,18 +49,18 @@ func TestCheckExternal(t *testing.T) {
 	assert.NoError(t, externalErr(ctx, ok, "", checkResolver(), nil), "a call that succeeds passes with no assertions")
 
 	body := call("health", srv.URL+"/health")
-	body.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Contains: `"healthy"`}}
+	body.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Compare: condition.Compare{Contains: `"healthy"`}}}
 	assert.NoError(t, externalErr(ctx, body, "", checkResolver(), nil), "without jq the assertions read the body")
 
 	wrong := call("health", srv.URL+"/health")
-	wrong.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Contains: "degraded"}}
+	wrong.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Compare: condition.Compare{Contains: "degraded"}}}
 	assert.ErrorContains(t, externalErr(ctx, wrong, "", checkResolver(), nil), `external "health"`)
 
 	down := call("down", srv.URL+"/down")
 	assert.Error(t, externalErr(ctx, down, "", checkResolver(), nil), "a failed call fails the check")
 
 	skipped := call("gated", srv.URL+"/down")
-	skipped.When = condition.Conditions{{Field: "{{ .inrun.inPod }}", Equals: "true"}}
+	skipped.When = condition.Conditions{{Field: "{{ .inrun.inPod }}", Compare: condition.Compare{Equals: "true"}}}
 	assert.NoError(t, externalErr(ctx, skipped, "", checkResolver(), nil), "a call whose when: fails is skipped")
 }
 
@@ -71,10 +71,10 @@ func TestCheckExternal_JQ(t *testing.T) {
 	srv := healthServer(t)
 	c := call("health", srv.URL+"/health")
 	c.JQ = ".json.state"
-	c.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Equals: "healthy"}}
+	c.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Compare: condition.Compare{Equals: "healthy"}}}
 	assert.NoError(t, externalErr(context.Background(), c, "", checkResolver(), nil))
 
-	c.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Equals: "degraded"}}
+	c.Assert = &check.Assertions{TextAssertion: check.TextAssertion{Compare: condition.Compare{Equals: "degraded"}}}
 	assert.Error(t, externalErr(context.Background(), c, "", checkResolver(), nil))
 }
 

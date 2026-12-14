@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/intentd/tools/condition"
 	"os"
 	"path/filepath"
 	"testing"
@@ -57,10 +58,8 @@ func goodGoDeclaration(t *testing.T) *spec.Declaration {
 				Timeout: "5s",
 				Commands: spec.Commands{
 					{
-						Run: `cat "$OUT"`,
-						TextAssertion: toolsassert.TextAssertion{
-							Contains: "hello, jig",
-						},
+						Run:           `cat "$OUT"`,
+						TextAssertion: toolsassert.TextAssertion{Compare: condition.Compare{Contains: "hello, jig"}},
 					},
 				},
 			},

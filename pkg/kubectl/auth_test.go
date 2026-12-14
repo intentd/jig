@@ -2,6 +2,7 @@ package kubectl
 
 import (
 	"context"
+	"github.com/intentd/tools/condition"
 	"github.com/intentd/tools/kubeclient/kubefake"
 	"testing"
 
@@ -33,7 +34,7 @@ func fakeAuthClientset(allowed bool) *kubefake.Clientset {
 
 func TestKubectlAuth_Allowed(t *testing.T) {
 	cs := fakeAuthClientset(true)
-	e := spec.KubectlAuth{Verb: "get", Resource: "pods", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "yes"}}}
+	e := spec.KubectlAuth{Verb: "get", Resource: "pods", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "yes"}}}}
 	if _, err := readAuth(context.Background(), cs, e); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -41,7 +42,7 @@ func TestKubectlAuth_Allowed(t *testing.T) {
 
 func TestKubectlAuth_Denied(t *testing.T) {
 	cs := fakeAuthClientset(false)
-	e := spec.KubectlAuth{Verb: "delete", Resource: "secrets", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "no"}}}
+	e := spec.KubectlAuth{Verb: "delete", Resource: "secrets", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "no"}}}}
 	if _, err := readAuth(context.Background(), cs, e); err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -49,7 +50,7 @@ func TestKubectlAuth_Denied(t *testing.T) {
 
 func TestKubectlAuth_UnexpectedResult(t *testing.T) {
 	cs := fakeAuthClientset(false)
-	e := spec.KubectlAuth{Verb: "delete", Resource: "secrets", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "yes"}}}
+	e := spec.KubectlAuth{Verb: "delete", Resource: "secrets", Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "yes"}}}}
 	if _, err := readAuth(context.Background(), cs, e); err == nil {
 		t.Fatal("expected error — access was denied but Equals: \"yes\" asserted it would be allowed")
 	}
@@ -61,7 +62,7 @@ func TestKubectlAuth_Impersonated(t *testing.T) {
 		Verb:     "list",
 		Resource: "websites",
 		As:       "system:serviceaccount:default:site-a",
-		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "yes"}},
+		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "yes"}}},
 	}
 	if _, err := readAuth(context.Background(), cs, e); err != nil {
 		t.Errorf("unexpected error: %v", err)

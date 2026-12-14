@@ -2,6 +2,7 @@ package kubectl
 
 import (
 	"fmt"
+	"github.com/intentd/tools/condition"
 	"testing"
 
 	"github.com/intentd/jig/pkg/spec"
@@ -42,11 +43,9 @@ func TestAssertGetError(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			e := spec.KubectlGet{
-				Kind: "appconfigs.demo.inrun.dev",
-				Name: "api-server",
-				Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{
-					Contains: tt.contains,
-				}},
+				Kind:   "appconfigs.demo.inrun.dev",
+				Name:   "api-server",
+				Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: tt.contains}}},
 			}
 
 			err := assertGetError(

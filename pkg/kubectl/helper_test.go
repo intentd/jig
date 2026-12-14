@@ -1,6 +1,7 @@
 package kubectl
 
 import (
+	"github.com/intentd/tools/condition"
 	"strings"
 	"testing"
 
@@ -19,47 +20,47 @@ func TestAssertOutput(t *testing.T) {
 	}{
 		{
 			name: "contains passes",
-			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "Ready"}},
+			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "Ready"}}},
 			out:  "phase: Ready",
 		},
 		{
 			name:    "contains fails",
-			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "Ready"}},
+			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "Ready"}}},
 			out:     "phase: Pending",
 			wantErr: true,
 			wantIn:  "phase: Pending",
 		},
 		{
 			name: "notExists passes on empty",
-			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{NotExists: ptr.To(true)}},
+			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{NotExists: ptr.To(true)}}},
 			out:  "",
 		},
 		{
 			name:    "notExists fails on non-empty",
-			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{NotExists: ptr.To(true)}},
+			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{NotExists: ptr.To(true)}}},
 			out:     "some-value",
 			wantErr: true,
 		},
 		{
 			name: "equals passes",
-			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "site-a-0"}},
+			a:    &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "site-a-0"}}},
 			out:  "site-a-0",
 		},
 		{
 			name:    "equals fails",
-			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "site-a-0"}},
+			a:       &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "site-a-0"}}},
 			out:     "site-b-0",
 			wantErr: true,
 			wantIn:  "site-b-0",
 		},
 		{
 			name: "json assertion passes",
-			a:    &assert.Assertions{JSON: assert.JSONAssertions{{Path: ".phase", TextAssertion: assert.TextAssertion{Equals: "Ready"}}}},
+			a:    &assert.Assertions{JSON: assert.JSONAssertions{{Path: ".phase", TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "Ready"}}}}},
 			out:  `{"phase":"Ready"}`,
 		},
 		{
 			name:    "json assertion fails",
-			a:       &assert.Assertions{JSON: assert.JSONAssertions{{Path: ".phase", TextAssertion: assert.TextAssertion{Equals: "Ready"}}}},
+			a:       &assert.Assertions{JSON: assert.JSONAssertions{{Path: ".phase", TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "Ready"}}}}},
 			out:     `{"phase":"Pending"}`,
 			wantErr: true,
 			wantIn:  "json .phase",
