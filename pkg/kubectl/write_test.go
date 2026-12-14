@@ -2,6 +2,7 @@ package kubectl
 
 import (
 	"context"
+	"github.com/intentd/tools/condition"
 	"os/exec"
 	"strconv"
 	"testing"
@@ -46,7 +47,7 @@ func TestAssertKubectlApplyOutput_ExpectedRejection(t *testing.T) {
 	runErr := exitErrorWithCode(t, 1)
 	e := spec.KubectlApply{
 		ExitCode: 1,
-		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "denied the request"}},
+		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "denied the request"}}},
 	}
 	err := assertApplyOutput("kubectl apply -f x.yaml", []byte("Error from server (Forbidden): admission webhook denied the request"), runErr, e)
 	if err != nil {
@@ -75,7 +76,7 @@ func TestAssertKubectlApplyOutput_RejectionMessageMismatch(t *testing.T) {
 	runErr := exitErrorWithCode(t, 1)
 	e := spec.KubectlApply{
 		ExitCode: 1,
-		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "spec.domain must be unique"}},
+		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "spec.domain must be unique"}}},
 	}
 	err := assertApplyOutput("kubectl apply -f x.yaml", []byte("Error from server (Forbidden): some unrelated rule denied the request"), runErr, e)
 	if err == nil {

@@ -134,7 +134,7 @@ func TestVerify_SkippedReportsConfiguredWithoutRunning(t *testing.T) {
 	res, err := runStep(context.Background(), scope(spec.Check{
 		Name:  "gated",
 		Retry: 2,
-		When:  condition.Conditions{{Field: "x", Equals: "y"}},
+		When:  condition.Conditions{{Field: "x", Compare: condition.Compare{Equals: "y"}}},
 	}), testResolver())
 	if err != errSkipped {
 		t.Fatalf("err = %v, want errSkipped", err)

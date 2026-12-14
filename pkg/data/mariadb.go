@@ -22,7 +22,7 @@ func (mariadb) operators() operator.Operators {
 }
 
 func (mariadb) plan(r resolved, password func() string) part {
-	root, secret := "mariadb-root", "mariadb-"+r.User
+	root, secret := "mariadb-root", objectName(Mariadb, r.User)
 	host := "mariadb." + r.Namespace
 	return part{
 		Credentials: Secrets{

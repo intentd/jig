@@ -1,6 +1,7 @@
 package kubectl
 
 import (
+	"github.com/intentd/tools/condition"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,7 +41,7 @@ func TestValidateKubectl_GetMissingKind(t *testing.T) {
 	errs := validateKubectlGet("loc", spec.KubectlGet{
 		Name:   "foo",
 		Field:  ".status",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "kind")
 }
@@ -49,7 +50,7 @@ func TestValidateKubectl_GetMissingNameAndSelector(t *testing.T) {
 	errs := validateKubectlGet("loc", spec.KubectlGet{
 		Kind:   "Deployment",
 		Field:  ".status",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "name or labelSelector")
 }
@@ -59,7 +60,7 @@ func TestValidateKubectl_GetNameAndSelectorMutuallyExclusive(t *testing.T) {
 		Kind:          "Deployment",
 		Name:          "app",
 		LabelSelector: "app=foo",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -68,7 +69,7 @@ func TestValidateKubectl_GetBySelector(t *testing.T) {
 	errs := validateKubectlGet("loc", spec.KubectlGet{
 		Kind:          "Deployment",
 		LabelSelector: "app=foo",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got: %v", errs)
@@ -89,7 +90,7 @@ func TestValidateKubectl_GetInvalidFormat(t *testing.T) {
 		Kind:   "Deployment",
 		Name:   "app",
 		Format: "xml",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "json or yaml")
 }
@@ -100,7 +101,7 @@ func TestValidateKubectl_GetJQWithoutJSON(t *testing.T) {
 		Name:   "app",
 		Format: "yaml",
 		JQ:     ".metadata",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "jq requires format: json")
 }
@@ -111,7 +112,7 @@ func TestValidateKubectl_GetYQWithoutYAML(t *testing.T) {
 		Name:   "app",
 		Format: "json",
 		YQ:     ".metadata",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	})
 	requireErr(t, errs, "yq requires format: yaml")
 }
@@ -130,7 +131,7 @@ func TestValidateKubectl_GetJSONPathWithAssertion(t *testing.T) {
 		Kind:     "Deployment",
 		Name:     "app",
 		JSONPath: "{.status.phase}",
-		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "Running"}},
+		Assert:   &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "Running"}}},
 	})
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got: %v", errs)
@@ -142,7 +143,7 @@ func TestValidateKubectl_GetValid(t *testing.T) {
 		Kind:   "Deployment",
 		Name:   "app",
 		Field:  ".status.phase",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "Running"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "Running"}}},
 	})
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got: %v", errs)
@@ -165,7 +166,7 @@ func TestValidateKubectl_GetExistsFalseWithoutExtractor(t *testing.T) {
 
 func TestValidateKubectl_LogsMissingSelector(t *testing.T) {
 	errs := validateKubectlLogs("loc", spec.KubectlLogs{
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "started"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "started"}}},
 	})
 	requireErr(t, errs, "name, labelSelector, or leaderElection")
 }
@@ -174,7 +175,7 @@ func TestValidateKubectl_LogsNameAndSelectorMutuallyExclusive(t *testing.T) {
 	errs := validateKubectlLogs("loc", spec.KubectlLogs{
 		Name:          "my-pod",
 		LabelSelector: "app=foo",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "started"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "started"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -187,7 +188,7 @@ func TestValidateKubectl_LogsNoAssertion(t *testing.T) {
 func TestValidateKubectl_LogsLeaderElectionMissingLease(t *testing.T) {
 	errs := validateKubectlLogs("loc", spec.KubectlLogs{
 		LeaderElection: &spec.KubectlLeaderElection{},
-		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "started"}},
+		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "started"}}},
 	})
 	requireErr(t, errs, "leaderElection.lease")
 }
@@ -196,7 +197,7 @@ func TestValidateKubectl_LogsLeaderElectionMutuallyExclusiveWithName(t *testing.
 	errs := validateKubectlLogs("loc", spec.KubectlLogs{
 		Name:           "my-pod",
 		LeaderElection: &spec.KubectlLeaderElection{Lease: "my-lease"},
-		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "started"}},
+		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "started"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -204,7 +205,7 @@ func TestValidateKubectl_LogsLeaderElectionMutuallyExclusiveWithName(t *testing.
 func TestValidateKubectl_LogsLeaderElectionValid(t *testing.T) {
 	errs := validateKubectlLogs("loc", spec.KubectlLogs{
 		LeaderElection: &spec.KubectlLeaderElection{Lease: "my-lease"},
-		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "started"}},
+		Assert:         &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "started"}}},
 	})
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got: %v", errs)
@@ -218,7 +219,7 @@ func TestValidateKubectl_DescribeNameAndSelectorMutuallyExclusive(t *testing.T) 
 		Kind:          "Pod",
 		Name:          "x",
 		LabelSelector: "app=foo",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "Running"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "Running"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -230,7 +231,7 @@ func TestValidateKubectl_ExecNameAndSelectorMutuallyExclusive(t *testing.T) {
 		Name:          "my-pod",
 		LabelSelector: "app=foo",
 		Command:       []string{"cat", "/x"},
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "x"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "x"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -243,7 +244,7 @@ func TestValidateKubectl_PortForwardAssertionWithoutPath(t *testing.T) {
 	pf := spec.KubectlPortForward{
 		Service: "my-svc",
 		Port:    8080,
-		Assert:  &assert.Assertions{TextAssertion: assert.TextAssertion{Equals: "ok"}},
+		Assert:  &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "ok"}}},
 	}
 	if errs := validateKubectlPortForward("loc", pf, ""); len(errs) != 0 {
 		t.Fatalf("errs = %v, want none", errs)
@@ -514,7 +515,7 @@ func TestValidateKubectl_CpNameAndSelectorMutuallyExclusive(t *testing.T) {
 		Name:          "my-pod",
 		LabelSelector: "app=foo",
 		Src:           "/x",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "x"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "x"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -524,7 +525,7 @@ func TestValidateKubectl_CpNameAndSelectorMutuallyExclusive(t *testing.T) {
 func TestValidateKubectl_TopInvalidKind(t *testing.T) {
 	errs := validateKubectlTop("loc", spec.KubectlTop{
 		Kind:   "deployment",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "cpu"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "cpu"}}},
 	})
 	requireErr(t, errs, "pod or node")
 }
@@ -534,7 +535,7 @@ func TestValidateKubectl_TopNameAndSelectorMutuallyExclusive(t *testing.T) {
 		Kind:          "pod",
 		Name:          "x",
 		LabelSelector: "app=foo",
-		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "cpu"}},
+		Assert:        &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "cpu"}}},
 	})
 	requireErr(t, errs, "mutually exclusive")
 }
@@ -542,7 +543,7 @@ func TestValidateKubectl_TopNameAndSelectorMutuallyExclusive(t *testing.T) {
 func TestValidateKubectl_TopValidPod(t *testing.T) {
 	errs := validateKubectlTop("loc", spec.KubectlTop{
 		Kind:   "pod",
-		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Contains: "cpu"}},
+		Assert: &assert.Assertions{TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "cpu"}}},
 	})
 	if len(errs) != 0 {
 		t.Errorf("expected no errors, got: %v", errs)

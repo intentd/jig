@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"github.com/intentd/tools/condition"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,10 +22,10 @@ func TestMatchAssertions(t *testing.T) {
 		"status": map[string]any{"ready": true},
 	})
 	assert.Equal(t, tassert.JSONAssertions{
-		{Path: ".spec.replicas", TextAssertion: tassert.TextAssertion{Equals: "2"}},
+		{Path: ".spec.replicas", TextAssertion: tassert.TextAssertion{Compare: condition.Compare{Equals: 2}}},
 		{Path: ".spec.template.spec.containers[0].image", TextAssertion: tassert.TextAssertion{Expr: tassert.Exprs{`${ value.startsWith("shop-api:") }`}}},
-		{Path: ".spec.template.spec.containers[0].name", TextAssertion: tassert.TextAssertion{Equals: "api"}},
-		{Path: ".status.ready", TextAssertion: tassert.TextAssertion{Equals: "true"}},
+		{Path: ".spec.template.spec.containers[0].name", TextAssertion: tassert.TextAssertion{Compare: condition.Compare{Equals: "api"}}},
+		{Path: ".status.ready", TextAssertion: tassert.TextAssertion{Compare: condition.Compare{Equals: true}}},
 	}, got)
 
 	// The flattened checks pass on an object with more than match asks.

@@ -2,6 +2,7 @@ package check
 
 import (
 	"context"
+	"github.com/intentd/tools/condition"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,9 +94,9 @@ func TestSuitePost_NoBlock(t *testing.T) {
 func TestRunCommand_StructuredReadsStdoutOnly(t *testing.T) {
 	run := `echo 'W1206 a warning' >&2; echo '{"totals":{"pruned":1}}'`
 	for _, c := range []spec.Command{
-		{Run: run, JSON: assert.JSONAssertions{{Path: ".totals.pruned", TextAssertion: assert.TextAssertion{Equals: "1"}}}},
-		{Run: run, Extractor: assert.Extractor{JSONPath: ".totals.pruned"}, TextAssertion: assert.TextAssertion{Equals: "1"}},
-		{Run: run, TextAssertion: assert.TextAssertion{Contains: "a warning"}},
+		{Run: run, JSON: assert.JSONAssertions{{Path: ".totals.pruned", TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "1"}}}}},
+		{Run: run, Extractor: assert.Extractor{JSONPath: ".totals.pruned"}, TextAssertion: assert.TextAssertion{Compare: condition.Compare{Equals: "1"}}},
+		{Run: run, TextAssertion: assert.TextAssertion{Compare: condition.Compare{Contains: "a warning"}}},
 	} {
 		if _, err := runCommand(context.Background(), c, t.TempDir(), env.New(nil)); err != nil {
 			t.Errorf("%+v: %v", c, err)

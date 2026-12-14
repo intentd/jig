@@ -18,7 +18,7 @@ func (postgres) fields() []string {
 func (postgres) operators() operator.Operators { return operator.Operators{operator.CloudNativePG} }
 
 func (postgres) plan(r resolved, _ func() string) part {
-	secret := "postgres-" + r.User
+	secret := objectName(Postgres, r.User)
 	host := "postgres-rw." + r.Namespace
 	return part{
 		Credentials: Secrets{{Name: secret, Namespace: r.Namespace, Type: "kubernetes.io/basic-auth",
