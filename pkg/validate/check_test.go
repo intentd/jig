@@ -73,6 +73,7 @@ func TestDeclaration(t *testing.T) {
 		"git without build":                    {"name: x\nservices: {a: {image: 'a:dev', git: {url: 'https://github.com/acme/a.git'}}}\n", "an image from git is built there; set build"},
 		"git pull on local":                    {"name: x\nservices: {a: {image: 'a:dev', build: {context: .}, git: {url: ./a, pull: Always}}}\n", "nothing is cloned or pulled"},
 		"git bad pull":                         {"name: x\nservices: {a: {image: 'a:dev', build: {context: .}, git: {url: 'https://github.com/acme/a.git', pull: Never}}}\n", `want Always or IfNotPresent`},
+		"helm value unknown func":              {"name: x\nsteps: [{name: s, helm: {chart: oci://example.com/c, values: {image: {tag: '{{ nope }}'}}}}]\n", `function "nope" not defined`},
 		"template unknown func":                {"name: x\nchecks: [{name: e, when: [{field: '{{ nope .spec }}', equals: x}], commands: [{run: 'true'}]}]\n", `function "nope" not defined`},
 	} {
 		t.Run(name, func(t *testing.T) {

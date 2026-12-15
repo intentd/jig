@@ -37,7 +37,7 @@ An ordered list. Each step has one action and an optional `name`, which checks c
 | Action | Does |
 | --- | --- |
 | `apply` | Applies a manifest: one path, a list, or entries with their own `wait`. |
-| `helm` | `helm upgrade --install`: a first run installs, a later one upgrades. |
+| `helm` | `helm upgrade --install`: a first run installs, a later one upgrades. A string in `values` can be a `{{ … }}` template or a `${ … }` CEL expression, with KEL's functions and the env as `.env`/`env`: `tag: '${ imageTag(env.IMAGE) }'`. |
 | `delete` | Deletes what the files declare. It doesn't wait for finalizers: the checks after it wait for what the deletion brings about. |
 | `commands` | Runs commands from the jig's folder; an exit code other than the expected one (0 by default) fails the step. |
 

@@ -138,6 +138,11 @@ func (r *runner) helm(ctx context.Context, label string, h spec.HelmInstall, var
 		return fmt.Errorf("%s: helm %s: %w", label, h.ReleaseName(), err)
 	}
 	h = env.ExpandAll(vars, h)
+	values, err := resolveValues(r.valuesResolver(vars), h.Values)
+	if err != nil {
+		return fmt.Errorf("%s: helm %s: %w", label, h.ReleaseName(), err)
+	}
+	h.Values = values
 	if h.IsLocalChart() {
 		h.Chart = r.abs(h.Chart)
 	}
