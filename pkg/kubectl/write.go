@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/intentd/jig/pkg/spec"
+	"github.com/intentd/tools/assert"
 	"github.com/intentd/tools/command"
 	"github.com/intentd/tools/resolver/env"
 	"k8s.io/client-go/kubernetes"
@@ -46,15 +47,15 @@ func writeApply(ctx context.Context, e spec.KubectlApply, env env.Resolver, work
 		out, runErr = []byte(s), err
 	}
 
-	return string(out), assertApplyOutput(label, out, runErr, e)
+	return string(out), assertWriteOutput(label, out, runErr, e.ExitCode, e.TextAssertion, e.Assert)
 }
 
-// assertApplyOutput checks the captured exit code and output of a
-// kubectl apply run against e's checks. Split out from
-// writeApply so the exit-code/assertion logic is testable without
-// actually shelling out to kubectl — runErr is what the run returned: a
-// *command.ExitError for a non-zero exit.
-func assertApplyOutput(label string, out []byte, runErr error, e spec.KubectlApply) error {
+// assertWriteOutput checks the captured exit code and output of a write
+// verb's run against the entry's exitCode and assertions. Split out so the
+// exit-code/assertion logic is testable without actually shelling out to
+// kubectl — runErr is what the run returned: a *command.ExitError for a
+// non-zero exit.
+func assertWriteOutput(label string, out []byte, runErr error, want int, text assert.TextAssertion, a *assert.Assertions) error {
 	exitCode := 0
 	if runErr != nil {
 		var exitErr *command.ExitError
@@ -65,12 +66,12 @@ func assertApplyOutput(label string, out []byte, runErr error, e spec.KubectlApp
 		}
 	}
 
-	if exitCode != e.ExitCode {
+	if exitCode != want {
 		return fmt.Errorf("%s: expected exit code %d, got %d\noutput: %s",
-			label, e.ExitCode, exitCode, strings.TrimSpace(string(out)))
+			label, want, exitCode, strings.TrimSpace(string(out)))
 	}
 
-	return assertOutput(string(out), e.TextAssertion, e.Assert, label)
+	return assertOutput(string(out), text, a, label)
 }
 
 func writePatch(ctx context.Context, e spec.KubectlPatch, env env.Resolver, workDir string) (string, error) {
@@ -107,6 +108,9 @@ func writePatch(ctx context.Context, e spec.KubectlPatch, env env.Resolver, work
 func writeDelete(ctx context.Context, cs kubernetes.Interface, e spec.KubectlDelete, env env.Resolver, workDir string) (string, error) {
 	o := DeleteOptions{
 		IgnoreNotFound: e.IgnoreNotFound,
+		DryRun:         e.DryRun,
+		Timeout:        e.Timeout,
+		Wait:           e.Wait,
 		WorkDir:        workDir,
 		Env:            env,
 	}
@@ -131,15 +135,12 @@ func writeDelete(ctx context.Context, cs kubernetes.Interface, e spec.KubectlDel
 		o.Kind, o.Name, o.Namespace = e.Kind, e.Name, e.Namespace
 	}
 
-	out, err := Delete(ctx, o)
-	if err != nil {
-		ref := e.File
-		if ref == "" {
-			ref = e.Kind + "/" + e.Name
-		}
-		return out, fmt.Errorf("kubectl delete %s: %s", ref, out)
+	ref := e.File
+	if ref == "" {
+		ref = o.Kind + "/" + o.Name
 	}
-	return out, nil
+	out, err := Delete(ctx, o)
+	return out, assertWriteOutput("kubectl delete "+ref, []byte(out), err, e.ExitCode, e.TextAssertion, e.Assert)
 }
 
 func writeRestart(ctx context.Context, e spec.KubectlRestart, env env.Resolver, workDir string) (string, error) {

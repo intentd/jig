@@ -143,6 +143,7 @@ type DeleteOptions struct {
 	Name           string
 	Namespace      string
 	IgnoreNotFound bool
+	DryRun         bool   // --dry-run=server
 	Timeout        string // --timeout=<dur>; empty means kubectl's default
 	Wait           *bool  // --wait=false when set to false; nil means kubectl's default (wait)
 	WorkDir        string
@@ -159,6 +160,9 @@ func Delete(ctx context.Context, o DeleteOptions) (string, error) {
 	}
 	if o.IgnoreNotFound {
 		args = append(args, "--ignore-not-found")
+	}
+	if o.DryRun {
+		args = append(args, "--dry-run=server")
 	}
 	if o.Timeout != "" {
 		args = append(args, "--timeout="+o.Timeout)

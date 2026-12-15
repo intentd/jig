@@ -1156,10 +1156,28 @@ type KubectlDelete struct {
 	LeaderElection *KubectlLeaderElection `yaml:"leaderElection,omitempty"`
 	// IgnoreNotFound silences errors when the resource does not exist.
 	IgnoreNotFound bool `yaml:"ignoreNotFound,omitempty"`
-	// --timeout=<dur>; empty means kubectl's default
-	Timeout string
-	// --wait=false when set to false; nil means kubectl's default (wait)
-	Wait *bool
+	// DryRun asks the API server whether it would delete, without deleting:
+	// admission and validation run, nothing is removed.
+	// Generates: kubectl delete ... --dry-run=server
+	DryRun bool `yaml:"dryRun,omitempty"`
+	// ExitCode is the expected exit code. Default 0 (success). Set to
+	// non-zero to assert the delete must be refused, e.g. by an admission
+	// webhook. Same convention as Command.ExitCode.
+	ExitCode int `yaml:"exitCode,omitempty"`
+	// Assert checks the output: the comparisons conditions use.
+	Assert *assert.Assertions `yaml:"assert,omitempty"`
+	// assert.TextAssertion shorthands — equals:, contains:, prefix:, … — applied to
+	// the output directly, without nesting under assert:.
+	assert.TextAssertion `yaml:",inline"`
+	// Timeout bounds how long kubectl waits for the deletion to finish.
+	// Empty means kubectl's default.
+	// Generates: kubectl delete ... --timeout=<timeout>
+	Timeout string `yaml:"timeout,omitempty"`
+	// Wait set to false returns once the deletion is accepted, without
+	// waiting for the object to go: what follows can see it while its
+	// finalizers hold it. Unset means kubectl's default (wait).
+	// Generates: kubectl delete ... --wait=false
+	Wait *bool `yaml:"wait,omitempty"`
 }
 
 // UnmarshalYAML accepts a plain string as shorthand for file.
