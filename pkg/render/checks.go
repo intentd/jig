@@ -206,7 +206,20 @@ func (b *builder) kubectlCommands(k spec.Kubectl) (cmds, jigOnly []string) {
 		if d.IgnoreNotFound {
 			args = append(args, "--ignore-not-found")
 		}
-		cmds = append(cmds, shell(args...))
+		if d.DryRun {
+			args = append(args, "--dry-run=server")
+		}
+		if d.Timeout != "" {
+			args = append(args, "--timeout="+d.Timeout)
+		}
+		if d.Wait != nil && !*d.Wait {
+			args = append(args, "--wait=false")
+		}
+		cmd := shell(args...)
+		if d.ExitCode != 0 {
+			cmd += fmt.Sprintf("  # expect exit code %d", d.ExitCode)
+		}
+		cmds = append(cmds, cmd)
 	}
 	for _, pt := range k.Patch {
 		args := []string{"kubectl", "patch"}

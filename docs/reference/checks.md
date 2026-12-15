@@ -18,6 +18,16 @@ The guide is [../check.md](../check.md). This is all of it.
 
 A failing check is recorded and later ones still run, unless `onFailure.stop` says otherwise. The jig's own `onFailure` runs once when the run fails, and its `finally` once at the end of every run.
 
+## Refused writes
+
+`kubectl.apply` and `kubectl.delete` take `exitCode` and the output assertions (`contains`, `assert`, …), so a check can expect a write to be refused, by an admission webhook for instance. `dryRun: true` on a delete asks the API server without deleting anything (`--dry-run=server`), and `wait: false` returns once the deletion is accepted, so the checks after it see what finalizers do.
+
+```yaml
+kubectl:
+  delete:
+    - { kind: namespace, name: shop, dryRun: true, exitCode: 1, contains: protected }
+```
+
 ## Including kubectl entries
 
 Any list under `kubectl` (`get`, `logs`, `exec`, `port-forward`, `apply` and the rest) can take `include: <file>`, in a check, `onFailure` or `finally`. The file is written like a `kubectl:` block, and the include takes the list under the same key. So one file can hold a service's `get`, `logs` and `exec` checks, and each list includes it:

@@ -9,11 +9,13 @@ import (
 	"github.com/intentd/tools/assert"
 	"github.com/intentd/tools/condition"
 	"github.com/intentd/tools/resolver"
+	"github.com/intentd/tools/structured"
 )
 
 // expressions reports each template and CEL value that can't run, where
-// jig evaluates them: every when:/or: condition and every external call,
-// wherever they are in the test. A syntax error, a function that doesn't
+// jig evaluates them: every when:/or: condition, every external call and
+// every expression in a helm install's values, wherever they are in the
+// test. A syntax error, a function that doesn't
 // exist (base, KEL's when nil, and the jig's own) and a call with the wrong number or type
 // of arguments fail here instead of at run time. Each distinct value is
 // checked once.
@@ -35,6 +37,14 @@ func expressions(d *spec.Declaration, base template.FuncMap) []error {
 		case condition.Condition, spec.ExternalCall:
 			eachString(v, check)
 			return false
+		case spec.HelmInstall:
+			// values: the strings jig evaluates before the install.
+			eachString(reflect.ValueOf(a.Values), func(s string) {
+				if structured.IsExpression(s) {
+					check(s)
+				}
+			})
+			return true
 		case assert.Assertions:
 			// match: under assert:, its expressions as the json: it makes.
 			for _, j := range assert.MatchAssertions(a.Match) {

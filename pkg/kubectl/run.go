@@ -2,6 +2,7 @@ package kubectl
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/intentd/tools/command"
@@ -44,7 +45,7 @@ func run(ctx context.Context, o runOptions) (string, error) {
 // that change the object take the flag: status and history are reads, and
 // kubectl rejects --dry-run on them.
 func applyDryRun(args []string) []string {
-	if len(args) == 0 {
+	if len(args) == 0 || slices.Contains(args, "--dry-run=server") {
 		return args
 	}
 	switch args[0] {
