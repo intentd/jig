@@ -206,3 +206,23 @@ checks:
 	require.NoError(t, err)
 	assert.Empty(t, d.Services)
 }
+
+// A jig read by a relative path still gives an included check an absolute
+// directory: running joins it to the check's files and runs kubectl in it,
+// so a relative one would be applied twice.
+func TestRead_RelativePathGivesAbsoluteDirs(t *testing.T) {
+	dir := t.TempDir()
+	structuredtest.WriteFile(t, filepath.Join(dir, "jig.yaml"),
+		"name: x\nchecks:\n  - include: ./checks/admission.yaml\n")
+	structuredtest.WriteFile(t, filepath.Join(dir, "checks", "admission.yaml"),
+		"checks:\n  - name: admitted\n    kubectl:\n      apply:\n        - file: ../fixtures/ok.yaml\n")
+	t.Chdir(dir)
+
+	s, err := Read("jig.yaml")
+	require.NoError(t, err)
+	assert.Equal(t, dir, s.Dir)
+	require.Len(t, s.Checks, 1)
+	workDir := s.Checks[0].Dir(s.Dir)
+	assert.Equal(t, filepath.Join(dir, "checks"), workDir)
+	assert.Equal(t, filepath.Join(dir, "fixtures", "ok.yaml"), filepath.Join(workDir, s.Checks[0].Kubectl.Apply[0].File))
+}

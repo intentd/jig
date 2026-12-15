@@ -257,7 +257,13 @@ func Read(path string) (*Declaration, error) {
 	if err := strictUnmarshal(data, &s); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	s.Dir = filepath.Dir(path)
+	// Absolute, so an included check's directory joined to its files gives
+	// the same path whatever directory kubectl and commands run in.
+	dir, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	s.Dir = dir
 	if err := s.ExpandIncludes(s.Dir); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
