@@ -147,6 +147,9 @@ type HelmInstall struct {
 	// Include names a file whose releases replace this one, their local
 	// chart and values paths resolved from that file. It stands alone.
 	Include string `yaml:"include,omitempty"`
+	// Timeout for Helm's readiness checks. Defaults to 5m.
+	// "never" disables waiting for resources to become ready.
+	Timeout string
 }
 
 // HelmRelease returns the release to install.
@@ -154,7 +157,7 @@ func (h HelmInstall) HelmRelease() cluster.HelmRelease {
 	return cluster.HelmRelease{
 		Repo: h.Repo, Chart: h.Chart, Release: h.Release, Namespace: h.Namespace,
 		Version: h.Version, ValueFiles: h.ValueFiles, Values: h.Values,
-		CreateNamespace: h.CreateNamespace,
+		CreateNamespace: h.CreateNamespace, Timeout: h.Timeout,
 	}
 }
 
