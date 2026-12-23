@@ -86,8 +86,8 @@ github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674 h1:JeSE6pjso5T
 github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674/go.mod h1:r4w70xmWCQKmi1ONH4KIaBptdivuRPyosB9RmPlGEwA=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
-github.com/intentd/kel v0.2.1 h1:1rlNlVQ7kq+NWPwf5UDxMTVDiei9L8TWOjW95Irz9Lo=
-github.com/intentd/kel v0.2.1/go.mod h1:u5lroEu6Zf6SgukVg53eVWY0U++oPvU+B8H9nS0+a68=
+github.com/intentd/kel v0.2.2 h1:aAi2H2k3rqynAj4/XMVTMOS3kqGD/WxBxyfacUDMwR4=
+github.com/intentd/kel v0.2.2/go.mod h1:u5lroEu6Zf6SgukVg53eVWY0U++oPvU+B8H9nS0+a68=
 github.com/intentd/kel/cel v0.2.0 h1:x0SNoVr6YX5JUF3jVvzFf27clpI/K51A6mgALdirNBY=
 github.com/intentd/kel/cel v0.2.0/go.mod h1:TCZJ4CapO3mgjkhSSwgow/fpfGnVuElr+tZ3dQ7X9zg=
 github.com/intentd/tools v0.0.0-20261214175827-4f5a95a85c63 h1:JJ3vq7zO66vjw31bVmmb7LB3ZeV36f+de8sTsZ5g46M=

@@ -3,7 +3,7 @@ module github.com/intentd/jig
 go 1.27.5
 
 require (
-	github.com/intentd/kel v0.2.1
+	github.com/intentd/kel v0.2.2
 	github.com/intentd/tools v0.0.0-20261214175827-4f5a95a85c63
 	github.com/invopop/jsonschema v0.14.0
 	github.com/spf13/cobra v1.10.2
