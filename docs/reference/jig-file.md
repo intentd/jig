@@ -77,6 +77,19 @@ A jig with only `imports` is a suite: it lends its cluster to the imports that s
 
   Inrun marks its bundle and its own release this way, so each of its imports upgrades one Inrun.
 - `wait` pauses before an import starts.
+- **Images the imports share** are loaded once per cluster. Declare them in the suite, under `services` with `run: false`, and leave them out of the imports:
+
+  ```yaml
+  services:
+    api:
+      image: shop-api:ci
+      run: false     # loaded, not deployed
+  imports:
+    - ./install/jig.yaml
+    - ./upgrade/jig.yaml
+  ```
+
+  With `--services` (`-s`) and no `services` declared, the suite loads the images and its imports find them there. Either way, on kind an image with no `build` isn't loaded when every node already has it, whether an import, the suite or an earlier run on the same cluster (`--use-current`, `reuse`) put it there. jig compares the image's layers and config, not only its tag, so a rebuilt image is loaded again.
 
 ---
 
