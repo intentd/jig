@@ -90,6 +90,11 @@ func (r *runner) loadImages(ctx context.Context) error {
 			selected = append(selected, cluster.Service{Name: svc.Name, Image: svc.Image})
 		}
 	}
+	// The cluster may have some: an earlier run's, or a suite's.
+	selected, skipped := pending(ctx, name, selected)
+	for _, ref := range skipped {
+		fmt.Printf("  %s %s already loaded\n", term.SuccessMark(), ref)
+	}
 	return cluster.LoadImages(ctx, name, selected, cluster.WithBuildWorkers(r.o.Parallel))
 }
 
