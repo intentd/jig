@@ -4,6 +4,10 @@ Notable changes to jig. It is before 1.0, so a minor version may change fields a
 
 ## Unreleased
 
+### Added
+
+- `generated: true` on an apply entry, for a manifest written during the run, such as one an earlier step renders. Checking the jig doesn't require the file, it must exist when it is applied, and cleanup deletes from a copy of what was applied.
+
 ## v0.2.3
 
 ### Fixed

@@ -91,10 +91,10 @@ type ApplyEntry struct {
 	Description string `yaml:"description,omitempty"`
 	// Wait blocks after this apply until all listed resources satisfy their conditions.
 	Wait Waits `yaml:"wait,omitempty"`
-	// Generated marks a file the caller writes at run time, such as a
-	// manifest it generates: an offline check doesn't look for it. Set in
-	// code, never read from the file.
-	Generated bool `yaml:"-"`
+	// Generated marks a file written during the run, such as a manifest an
+	// earlier step renders: checking the jig doesn't look for it, and what
+	// was applied is copied aside for cleanup. It must exist when applied.
+	Generated bool `yaml:"generated,omitempty"`
 	// Include names a file whose apply entries replace this one, their
 	// paths resolved from that file. It stands alone.
 	Include string `yaml:"include,omitempty"`

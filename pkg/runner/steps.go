@@ -2,7 +2,9 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -109,6 +111,11 @@ func (r *runner) apply(ctx context.Context, label string, e spec.ApplyEntry, var
 // last import.
 func (r *runner) applyKept(ctx context.Context, label string, e spec.ApplyEntry, vars env.Resolver, keep bool) error {
 	path := r.abs(e.Path)
+	if e.Generated {
+		if _, err := os.Stat(path); err != nil {
+			return fmt.Errorf("%s: apply %s: it is marked generated, and nothing had written it by now: %w", label, e.Path, err)
+		}
+	}
 	sp := startSpinner(fmt.Sprintf("%s: applying %s...", label, e.Path))
 	if out, err := kubectl.Apply(ctx, kubectl.ApplyOptions{File: path, Env: vars}); err != nil {
 		sp.FailureWithUpdate(fmt.Sprintf("%s: could not apply %s", label, e.Path))
@@ -116,9 +123,21 @@ func (r *runner) applyKept(ctx context.Context, label string, e spec.ApplyEntry,
 	}
 	sp.SuccessWithUpdate(fmt.Sprintf("%s: applied %s", label, e.Path))
 	u := post.Undo{Label: label + " " + filepath.Base(path), Path: path}
+	if e.Generated {
+		// The file may be rewritten or removed before cleanup, which runs
+		// after finally: delete from a copy of what was applied.
+		saved, err := snapshot(path)
+		if err != nil {
+			return fmt.Errorf("%s: apply %s: keeping a copy for cleanup: %w", label, e.Path, err)
+		}
+		if saved != "" {
+			u.Path, u.File = saved, true
+		}
+	}
 	if keep {
 		r.toParent(u)
-		u.Keep = true
+		// The parent's teardown removes a copy, once it has used it.
+		u.Keep, u.File = true, false
 	}
 	r.undos = append(r.undos, u)
 	for _, w := range e.Wait {
@@ -127,6 +146,28 @@ func (r *runner) applyKept(ctx context.Context, label string, e spec.ApplyEntry,
 		}
 	}
 	return nil
+}
+
+// snapshot copies the manifest at path to a temporary file, and returns its
+// name. A directory is not copied: "" and no error.
+func snapshot(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return "", err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp("", "jig-applied-*-"+filepath.Base(path))
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return "", err
+	}
+	return f.Name(), nil
 }
 
 // helm installs or upgrades one chart and runs its waits, its values (and
