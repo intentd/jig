@@ -247,7 +247,7 @@ func validateKubectlExec(loc string, e spec.KubectlExec) []error {
 	if len(e.Command) == 0 {
 		errs = append(errs, fmt.Errorf("%s: command is required", loc))
 	}
-	if !hasAssertion(e.TextAssertion, e.Assert) {
+	if e.Capture == "" && !hasAssertion(e.TextAssertion, e.Assert) {
 		errs = append(errs, errNeedsAssertion(loc, assertionListMsg))
 	}
 	return errs

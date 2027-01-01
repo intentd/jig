@@ -1096,6 +1096,9 @@ type KubectlExec struct {
 	Container string `yaml:"container,omitempty"`
 	// Command is the command to execute inside the container.
 	Command []string `yaml:"command"`
+	// Capture saves the output, after any extractor and without surrounding
+	// space, for later checks: ${{ env.NAME }}. Saved once the assertions pass.
+	Capture string `yaml:"capture,omitempty"`
 	// assert.Extractor selects one value from a command's output before assertions run.
 	assert.Extractor `yaml:",inline"`
 	// Assert checks the output: the comparisons conditions use.

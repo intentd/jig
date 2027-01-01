@@ -115,7 +115,7 @@ With a `labelSelector`, every object must match (`objects: all`, the default) or
 
 | Field | Where | Does |
 | --- | --- | --- |
-| `capture: NAME` | a `json:` entry | Saves the value at its path for later checks: `${{ env.NAME }}`. |
+| `capture: NAME` | a `json:` entry, `kubectl.exec` | Saves the value at its path, or the command's output without surrounding space, for later checks: `${{ env.NAME }}`. |
 | `stays: 2m` | check | After passing, the checks must keep passing for the window. |
 | `settles: 15s` | `kubectl.get` (one object) | The object's `resourceVersion` stops changing for the window. |
 | `snapshot: ./file.yaml` | `kubectl.get` (one object) | The object, without status and identity fields, equals the file. Written on the first run; `{file, update: true}` rewrites it on drift. |

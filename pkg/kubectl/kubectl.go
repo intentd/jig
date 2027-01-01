@@ -3,6 +3,7 @@ package kubectl
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 
@@ -23,7 +24,7 @@ type BlockOptions struct {
 	Config  *rest.Config         // for port-forward (SPDY dialer)
 	Dynamic dynamic.Interface    // for client-go-native get instead of kubectl subprocess
 	Mapper  apimeta.RESTMapper   // resolves kind strings to GVR for the dynamic path
-	// Capture saves what a get's capture: entries captured, once its
+	// Capture saves what a get's or an exec's capture: captured, once its
 	// checks pass.
 	Capture func(map[string]string)
 }
@@ -61,7 +62,13 @@ func reads(o BlockOptions) []entry {
 		add("describe", i, func(ctx context.Context) (string, error) { return readDescribe(ctx, e, env, workDir) })
 	}
 	for i, e := range k.Exec {
-		add("exec", i, func(ctx context.Context) (string, error) { return readExec(ctx, cs, e, env, workDir) })
+		add("exec", i, func(ctx context.Context) (string, error) {
+			out, err := readExec(ctx, cs, e, env, workDir)
+			if err == nil && e.Capture != "" && o.Capture != nil {
+				o.Capture(map[string]string{e.Capture: strings.TrimSpace(out)})
+			}
+			return out, err
+		})
 	}
 	for i, e := range k.PortForward {
 		add("port-forward", i, func(ctx context.Context) (string, error) {
