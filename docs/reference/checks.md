@@ -6,7 +6,7 @@ The guide is [../check.md](../check.md). This is all of it.
 
 | Field | Meaning |
 | --- | --- |
-| `after` | When it runs: `start` (once everything is up, before any step), `steps` (the default: after the last step), or a step's name (right after that step). |
+| `after` | When it runs: `start` (once everything is up, before any step), `steps` (the default: after the last step), or a step's name (right after that step). The name can come from `env:` or the environment, as `${{ env.STEP }}`, so jigs with different step names can share checks. It is read when the jig loads: a captured value, or one only a suite sets, isn't known then. |
 | `resources` | Resource checks: kind, name, namespace, count, readiness, field assertions. |
 | `commands` | Commands with an expected exit code and assertions on their output. |
 | `kubectl` | `get`, `logs`, `describe`, `exec`, `port-forward` and more, without writing the command. |

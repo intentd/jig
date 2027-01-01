@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/intentd/jig/pkg/data"
 	"github.com/intentd/kel/core"
@@ -276,6 +277,7 @@ func Read(path string) (*Declaration, error) {
 	if s.Checks, err = s.Checks.ExpandIncludes(s.Dir); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	s.expandAfter()
 	if err := s.OnFailure.expandIncludes(s.Dir); err != nil {
 		return nil, fmt.Errorf("%s: onFailure: %w", path, err)
 	}
@@ -283,6 +285,27 @@ func Read(path string) (*Declaration, error) {
 		return nil, fmt.Errorf("%s: finally: %w", path, err)
 	}
 	return &s, nil
+}
+
+// expandAfter resolves ${NAME} and ${{ env.NAME }} in each check's after:,
+// from the check's env, the jig's and the process's. A name that is unset or
+// empty stays as written, so validation reports it instead of the check
+// moving to the end of the run.
+func (d *Declaration) expandAfter() {
+	for i := range d.Checks {
+		c := &d.Checks[i]
+		after := string(c.After)
+		if !strings.Contains(after, "$") {
+			continue
+		}
+		vars := c.ResolveEnv(d.Env)
+		if len(env.Unknown(vars, after)) > 0 {
+			continue
+		}
+		if v := env.ExpandAll(vars, after); v != "" {
+			c.After = After(v)
+		}
+	}
 }
 
 // FromFile reads the jig at path and checks its shape (Validate). An

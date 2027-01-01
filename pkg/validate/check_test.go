@@ -1,7 +1,9 @@
 package validate
 
 import (
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -208,4 +210,44 @@ checks:
           exists: false
 `)
 	assert.Empty(t, Jig(s))
+}
+
+// after: takes its step from env, so jigs can share a file of checks; a name
+// nothing sets is an error, never a check moved to the end.
+func TestAfterFromEnv(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	write("shared.yaml", `checks:
+  - name: old pods serve
+    after: ${{ env.BROKEN }}
+    commands:
+      - run: "true"
+`)
+
+	jig := `name: t
+steps:
+  - name: broken-upgrade
+    commands:
+      - run: "true"
+checks:
+  - include: ./shared.yaml
+`
+	d, err := FromFile(write("set.yaml", "env:\n  BROKEN: broken-upgrade\n"+jig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(d.Checks[0].After); got != "broken-upgrade" {
+		t.Fatalf("after = %q", got)
+	}
+	for name, env := range map[string]string{"unset.yaml": "", "empty.yaml": "env:\n  BROKEN: \"\"\n"} {
+		if _, err := FromFile(write(name, env+jig)); err == nil || !strings.Contains(err.Error(), "env.BROKEN") {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
 }
