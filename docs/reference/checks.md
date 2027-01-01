@@ -6,7 +6,7 @@ The guide is [../check.md](../check.md). This is all of it.
 
 | Field | Meaning |
 | --- | --- |
-| `after` | When it runs: `start` (once everything is up, before any step), `steps` (the default: after the last step), or a step's name (right after that step). |
+| `after` | When it runs: `start` (once everything is up, before any step), `steps` (the default: after the last step), or a step's name (right after that step). The name can come from `env:` or the environment, as `${{ env.STEP }}`, so jigs with different step names can share checks. It is read when the jig loads: a captured value, or one only a suite sets, isn't known then. |
 | `resources` | Resource checks: kind, name, namespace, count, readiness, field assertions. |
 | `commands` | Commands with an expected exit code and assertions on their output. |
 | `kubectl` | `get`, `logs`, `describe`, `exec`, `port-forward` and more, without writing the command. |
@@ -115,7 +115,7 @@ With a `labelSelector`, every object must match (`objects: all`, the default) or
 
 | Field | Where | Does |
 | --- | --- | --- |
-| `capture: NAME` | a `json:` entry | Saves the value at its path for later checks: `${{ env.NAME }}`. |
+| `capture: NAME` | a `json:` entry, `kubectl.exec` | Saves the value at its path, or the command's output without surrounding space, for later checks: `${{ env.NAME }}`. |
 | `stays: 2m` | check | After passing, the checks must keep passing for the window. |
 | `settles: 15s` | `kubectl.get` (one object) | The object's `resourceVersion` stops changing for the window. |
 | `snapshot: ./file.yaml` | `kubectl.get` (one object) | The object, without status and identity fields, equals the file. Written on the first run; `{file, update: true}` rewrites it on drift. |

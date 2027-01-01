@@ -91,10 +91,10 @@ type ApplyEntry struct {
 	Description string `yaml:"description,omitempty"`
 	// Wait blocks after this apply until all listed resources satisfy their conditions.
 	Wait Waits `yaml:"wait,omitempty"`
-	// Generated marks a file the caller writes at run time, such as a
-	// manifest it generates: an offline check doesn't look for it. Set in
-	// code, never read from the file.
-	Generated bool `yaml:"-"`
+	// Generated marks a file written during the run, such as a manifest an
+	// earlier step renders: checking the jig doesn't look for it, and what
+	// was applied is copied aside for cleanup. It must exist when applied.
+	Generated bool `yaml:"generated,omitempty"`
 	// Include names a file whose apply entries replace this one, their
 	// paths resolved from that file. It stands alone.
 	Include string `yaml:"include,omitempty"`
@@ -1096,6 +1096,9 @@ type KubectlExec struct {
 	Container string `yaml:"container,omitempty"`
 	// Command is the command to execute inside the container.
 	Command []string `yaml:"command"`
+	// Capture saves the output, after any extractor and without surrounding
+	// space, for later checks: ${{ env.NAME }}. Saved once the assertions pass.
+	Capture string `yaml:"capture,omitempty"`
 	// assert.Extractor selects one value from a command's output before assertions run.
 	assert.Extractor `yaml:",inline"`
 	// Assert checks the output: the comparisons conditions use.

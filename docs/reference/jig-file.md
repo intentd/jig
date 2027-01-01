@@ -43,6 +43,18 @@ An ordered list. Each step has one action and an optional `name`, which checks c
 
 Any step can also take `wait` (resources to wait for after the action), `restart` (Deployments, StatefulSets or DaemonSets to roll out and wait for: for a workload reading a ConfigMap or Secret the step changed, which neither `kubectl apply` nor `helm upgrade` restarts), and `keep` (see [Imports](jig-file.md#imports)).
 
+Checking a jig requires every applied file to exist. Mark one that is written during the run, such as by an earlier step, with `generated: true`:
+
+```yaml
+steps:
+  - commands:
+      - run: helm template shop ./chart > rendered.yaml
+  - apply:
+      - { path: ./rendered.yaml, generated: true }
+```
+
+It must exist by the time it is applied. jig keeps a copy of what it applied and deletes from that at cleanup, so the file can be rewritten or removed in the meantime.
+
 Steps are a list, not fixed blocks, because the order is yours: a chart may need manifests first, and a jig may act on the app between checks.
 
 ## Imports
