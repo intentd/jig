@@ -39,7 +39,7 @@ func TestApplyGenerated(t *testing.T) {
 		r := &runner{spec: &spec.Declaration{Dir: dir}}
 		var parent []post.Undo
 		r.o.parentUndos = &parent
-		e := spec.ApplyEntry{Path: "made.yaml", Generated: true}
+		e := spec.ApplyEntry{Path: "made.yaml", Namespace: "shop", Generated: true}
 
 		err := r.applyKept(context.Background(), "install", e, env.New(nil), keep)
 		if err == nil || !strings.Contains(err.Error(), "marked generated") {
@@ -75,6 +75,11 @@ func TestApplyGenerated(t *testing.T) {
 		}
 		if !strings.Contains(string(calls), "delete") || !strings.Contains(string(calls), "kind: ConfigMap") {
 			t.Fatalf("keep=%v: cleanup did not delete what was applied:\n%s", keep, calls)
+		}
+		for _, call := range strings.Split(string(calls), "\n") {
+			if strings.HasPrefix(call, "delete") && !strings.Contains(call, "-n shop") {
+				t.Fatalf("keep=%v: cleanup deleted outside the namespace: %s", keep, call)
+			}
 		}
 		if _, err := os.Stat(saved); !os.IsNotExist(err) {
 			t.Fatalf("keep=%v: the copy was left behind", keep)

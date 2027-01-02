@@ -43,6 +43,8 @@ An ordered list. Each step has one action and an optional `name`, which checks c
 
 Any step can also take `wait` (resources to wait for after the action), `restart` (Deployments, StatefulSets or DaemonSets to roll out and wait for: for a workload reading a ConfigMap or Secret the step changed, which neither `kubectl apply` nor `helm upgrade` restarts), and `keep` (see [Imports](jig-file.md#imports)).
 
+An apply entry's `namespace:` is where objects that name none are applied, and deleted from at cleanup; one naming a different namespace is refused, as with `kubectl -n`.
+
 Checking a jig requires every applied file to exist. Mark one that is written during the run, such as by an earlier step, with `generated: true`:
 
 ```yaml

@@ -89,6 +89,10 @@ type ApplyEntry struct {
 	Path string `yaml:"path"`
 	// Description explains the purpose of the applied resources.
 	Description string `yaml:"description,omitempty"`
+	// Namespace is where objects that name no namespace are applied, and
+	// deleted from at cleanup. An object naming a different one is refused,
+	// as with kubectl -n.
+	Namespace string `yaml:"namespace,omitempty"`
 	// Wait blocks after this apply until all listed resources satisfy their conditions.
 	Wait Waits `yaml:"wait,omitempty"`
 	// Generated marks a file written during the run, such as a manifest an
@@ -108,7 +112,7 @@ func (e *ApplyEntry) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain ApplyEntry
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -573,7 +577,7 @@ func (i *Import) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain Import
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -1193,7 +1197,7 @@ func (a *KubectlApply) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain KubectlApply
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -1212,7 +1216,7 @@ func (d *KubectlDelete) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain KubectlDelete
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -1261,7 +1265,7 @@ func (p *KubectlPatch) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain KubectlPatch
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -1500,7 +1504,7 @@ func (a *ApplyEntries) UnmarshalYAML(value *yaml.Node) error {
 		*a = ApplyEntries{{Path: value.Value}}
 		return nil
 	}
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -1624,7 +1628,7 @@ func (s *Snapshot) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain Snapshot
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}

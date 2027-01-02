@@ -29,11 +29,13 @@ const teardownTimeout = "60s"
 // (Object: a Secret it wrote, a namespace it created).
 type Undo struct {
 	// Label names it in the output, such as "steps order.yaml".
-	Label    string               `json:"label"`
-	Path     string               `json:"path,omitempty"`
-	Release  *cluster.HelmRelease `json:"release,omitempty"`
-	Manifest string               `json:"manifest,omitempty"`
-	Object   *Object              `json:"object,omitempty"`
+	Label string `json:"label"`
+	Path  string `json:"path,omitempty"`
+	// Namespace is where Path's objects that name none were applied.
+	Namespace string               `json:"namespace,omitempty"`
+	Release   *cluster.HelmRelease `json:"release,omitempty"`
+	Manifest  string               `json:"manifest,omitempty"`
+	Object    *Object              `json:"object,omitempty"`
 	// Keep leaves it in place: a release a parent run owns, which it removes
 	// after its last import.
 	Keep bool `json:"keep,omitempty"`
@@ -68,7 +70,7 @@ func Teardown(ctx context.Context, undos Undos) {
 
 	for i := len(undos) - 1; i >= 0; i-- {
 		if u := undos[i]; u.Path != "" && !u.Keep {
-			deleteCustomResources(ctx, u.Path)
+			deleteCustomResources(ctx, u.Path, u.Namespace)
 		}
 	}
 	for i := len(undos) - 1; i >= 0; i-- {
@@ -88,7 +90,7 @@ func Teardown(ctx context.Context, undos Undos) {
 		case u.Object != nil:
 			deleteNow(ctx, u.Label, kubectl.DeleteOptions{Kind: u.Object.Kind, Name: u.Object.Name, Namespace: u.Object.Namespace})
 		case u.Path != "":
-			deleteStep(ctx, fmt.Sprintf("Deleting %s...", u.Label), u.Path)
+			deleteStep(ctx, fmt.Sprintf("Deleting %s...", u.Label), u.Path, u.Namespace)
 		}
 		if u.File && u.Path != "" {
 			os.Remove(u.Path)
@@ -114,10 +116,10 @@ func deleteNow(ctx context.Context, label string, o kubectl.DeleteOptions) {
 	sp.Success()
 }
 
-func deleteStep(ctx context.Context, msg, path string) {
+func deleteStep(ctx context.Context, msg, path, namespace string) {
 	sp := startSpinner(msg)
 	onTimeout := func() { sp.Update(strings.TrimSuffix(msg, "...") + " (finalizers cleared)") }
-	if err := deleteManifest(ctx, path, onTimeout); err != nil {
+	if err := deleteManifest(ctx, path, namespace, onTimeout); err != nil {
 		sp.Failure()
 		fmt.Printf("    %v\n", err)
 		return
@@ -127,7 +129,7 @@ func deleteStep(ctx context.Context, msg, path string) {
 
 // deleteCustomResources deletes the custom resources in path and leaves
 // everything else for the later teardown steps.
-func deleteCustomResources(ctx context.Context, path string) {
+func deleteCustomResources(ctx context.Context, path, namespace string) {
 	docs, err := manifestDocs(path)
 	if err != nil {
 		return
@@ -158,15 +160,16 @@ func deleteCustomResources(ctx context.Context, path string) {
 	}
 	tmp.Close()
 
-	deleteStep(ctx, fmt.Sprintf("Deleting custom resources from %s...", filepath.Base(path)), tmp.Name())
+	deleteStep(ctx, fmt.Sprintf("Deleting custom resources from %s...", filepath.Base(path)), tmp.Name(), namespace)
 }
 
 // deleteManifest deletes everything in path. If the delete times out, it
 // calls onTimeout, clears the finalizers on what is left, including custom
 // resources of any CRD in path, and deletes again without waiting.
-func deleteManifest(ctx context.Context, path string, onTimeout func()) error {
+func deleteManifest(ctx context.Context, path, namespace string, onTimeout func()) error {
 	out, err := kubectl.Delete(ctx, kubectl.DeleteOptions{
 		File:           path,
+		Namespace:      namespace,
 		IgnoreNotFound: true,
 		Timeout:        teardownTimeout,
 	})
@@ -179,9 +182,10 @@ func deleteManifest(ctx context.Context, path string, onTimeout func()) error {
 
 	onTimeout()
 	_, _ = kubectl.PatchFile(ctx, kubectl.PatchFileOptions{
-		File:  path,
-		Type:  "merge",
-		Patch: `{"metadata":{"finalizers":null}}`,
+		File:      path,
+		Namespace: namespace,
+		Type:      "merge",
+		Patch:     `{"metadata":{"finalizers":null}}`,
 	})
 	if docs, err := manifestDocs(path); err == nil {
 		for _, d := range docs {
@@ -193,6 +197,7 @@ func deleteManifest(ctx context.Context, path string, onTimeout func()) error {
 
 	if out, err := kubectl.Delete(ctx, kubectl.DeleteOptions{
 		File:           path,
+		Namespace:      namespace,
 		IgnoreNotFound: true,
 		Wait:           ptr.To(false),
 	}); err != nil {

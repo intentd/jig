@@ -6,8 +6,14 @@ Notable changes to jig. It is before 1.0, so a minor version may change fields a
 
 ## v0.2.4
 
+### Fixed
+
+- Deleting from a file passes `-n` when a namespace is given.
+- A YAML alias works in an apply entry, an import and other entries, when its anchor is elsewhere in the file.
+
 ### Added
 
+- `namespace:` on an apply entry, for objects that name none; cleanup deletes them from it.
 - A check's `after:` resolves `${NAME}` and `${{ env.NAME }}`, so jigs with different step names can share checks.
 - `capture: NAME` on a `kubectl.exec` entry saves the command's output for later checks.
 - `generated: true` on an apply entry, for a manifest written during the run, such as one an earlier step renders. Checking the jig doesn't require the file, it must exist when it is applied, and cleanup deletes from a copy of what was applied.

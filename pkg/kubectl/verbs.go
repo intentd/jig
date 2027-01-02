@@ -75,6 +75,7 @@ type PatchFileOptions struct {
 	Type      string // "merge" (default), "strategic", "json"
 	Patch     string
 	PatchFile string // used when Patch is empty
+	Namespace string
 	WorkDir   string
 	Env       env.Resolver
 }
@@ -88,6 +89,9 @@ func PatchFile(ctx context.Context, o PatchFileOptions) (string, error) {
 		typ = "merge"
 	}
 	args := append([]string{"patch", "-f", o.File, "--type=" + typ}, patchArgs(o.Patch, o.PatchFile)...)
+	if o.Namespace != "" {
+		args = append(args, "-n", o.Namespace)
+	}
 	return run(ctx, runOptions{args: args, workDir: o.WorkDir, env: o.Env})
 }
 
@@ -155,6 +159,9 @@ func Delete(ctx context.Context, o DeleteOptions) (string, error) {
 	var args []string
 	if o.File != "" {
 		args = []string{"delete", "-f", o.File}
+		if o.Namespace != "" {
+			args = append(args, "-n", o.Namespace)
+		}
 	} else {
 		args = []string{"delete", o.Kind, o.Name, "-n", defaultOr(o.Namespace)}
 	}

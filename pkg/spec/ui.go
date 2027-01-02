@@ -43,7 +43,7 @@ func (u *UI) UnmarshalYAML(value *yaml.Node) error {
 		return nil
 	}
 	type plain UI
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ var HiddenNamespaces = []string{"kube-system", "kube-public", "kube-node-lease",
 
 // UnmarshalYAML reads a list as allowed.
 func (n *UINamespaces) UnmarshalYAML(value *yaml.Node) error {
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}

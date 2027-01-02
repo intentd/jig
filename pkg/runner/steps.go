@@ -116,13 +116,17 @@ func (r *runner) applyKept(ctx context.Context, label string, e spec.ApplyEntry,
 			return fmt.Errorf("%s: apply %s: it is marked generated, and nothing had written it by now: %w", label, e.Path, err)
 		}
 	}
-	sp := startSpinner(fmt.Sprintf("%s: applying %s...", label, e.Path))
-	if out, err := kubectl.Apply(ctx, kubectl.ApplyOptions{File: path, Env: vars}); err != nil {
+	msg := fmt.Sprintf("%s: applying %s...", label, e.Path)
+	if e.Namespace != "" {
+		msg = fmt.Sprintf("%s: applying %s in %s...", label, e.Path, e.Namespace)
+	}
+	sp := startSpinner(msg)
+	if out, err := kubectl.Apply(ctx, kubectl.ApplyOptions{File: path, Namespace: e.Namespace, Env: vars}); err != nil {
 		sp.FailureWithUpdate(fmt.Sprintf("%s: could not apply %s", label, e.Path))
 		return fmt.Errorf("%s: apply %s: %w\n%s", label, e.Path, err, out)
 	}
 	sp.SuccessWithUpdate(fmt.Sprintf("%s: applied %s", label, e.Path))
-	u := post.Undo{Label: label + " " + filepath.Base(path), Path: path}
+	u := post.Undo{Label: label + " " + filepath.Base(path), Path: path, Namespace: e.Namespace}
 	if e.Generated {
 		// The file may be rewritten or removed before cleanup, which runs
 		// after finally: delete from a copy of what was applied.

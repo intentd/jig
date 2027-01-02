@@ -193,7 +193,7 @@ func (p *Paths) UnmarshalYAML(value *yaml.Node) error {
 		*p = Paths{value.Value}
 		return nil
 	}
-	raw, err := yaml.Marshal(value)
+	raw, err := marshalNode(value)
 	if err != nil {
 		return err
 	}
