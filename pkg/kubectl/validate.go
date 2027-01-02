@@ -52,6 +52,7 @@ func ValidateBlock(loc string, k *spec.Kubectl, baseDir string, post bool) []err
 	}
 	for j, e := range k.Exec {
 		errs = append(errs, validateKubectlExec(at("exec", j), e)...)
+		errs = append(errs, checkFile(at("exec", j), "stdin", e.Stdin, baseDir)...)
 	}
 	for j, p := range k.PortForward {
 		errs = append(errs, validateKubectlPortForward(at("port-forward", j), p, baseDir)...)
@@ -282,6 +283,10 @@ func validateKubectlPortForward(loc string, p spec.KubectlPortForward, baseDir s
 	}
 
 	errs = append(errs, checkFile(loc, "bodyFile", p.BodyFile, baseDir)...)
+
+	if p.Capture != "" && (p.Path == "" || p.StatusCode != 0) {
+		errs = append(errs, fmt.Errorf("%s: capture needs a path, and no statusCode", loc))
+	}
 
 	// statusCode vs. body assertions
 	if p.StatusCode != 0 {

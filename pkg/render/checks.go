@@ -176,7 +176,14 @@ func (b *builder) kubectlCommands(k spec.Kubectl) (cmds, jigOnly []string) {
 		if x.Container != "" {
 			args = append(args, "-c", x.Container)
 		}
-		cmds = append(cmds, shell(append(append(args, "--"), x.Command...)...))
+		if x.Stdin != "" {
+			args = append(args, "-i")
+		}
+		cmd := shell(append(append(args, "--"), x.Command...)...)
+		if x.Stdin != "" {
+			cmd += " < " + shell(b.jigPath(x.Stdin))
+		}
+		cmds = append(cmds, cmd)
 	}
 	for _, f := range k.PortForward {
 		target := "svc/" + f.Service

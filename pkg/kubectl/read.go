@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -378,13 +379,36 @@ func readEvents(ctx context.Context, e spec.KubectlEvents, env env.Resolver, wor
 	return out, assertOutput(out, e.TextAssertion, e.Assert, "kubectl events "+e.Kind+"/"+e.Name)
 }
 
+// readStdin is the content of an exec's stdin file, resolved from workDir;
+// "" when there is none.
+func readStdin(file, workDir string) (string, error) {
+	if file == "" {
+		return "", nil
+	}
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(workDir, file)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return "", fmt.Errorf("stdin: %w", err)
+	}
+	return string(data), nil
+}
+
 func readExec(ctx context.Context, cs kubernetes.Interface, e spec.KubectlExec, env env.Resolver, workDir string) (string, error) {
 	target, err := resolveExecTarget(ctx, cs, e, env, workDir)
 	if err != nil {
 		return "", err
 	}
 
+	// Read on every attempt, so each one sends the whole file.
+	stdin, err := readStdin(e.Stdin, workDir)
+	if err != nil {
+		return "", fmt.Errorf("kubectl exec %s: %w", target.Pod, err)
+	}
+
 	out, err := Exec(ctx, ExecOptions{
+		Stdin:     stdin,
 		Pod:       target.Pod,
 		Namespace: target.Namespace,
 		Container: e.Container,

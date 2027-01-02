@@ -1100,6 +1100,10 @@ type KubectlExec struct {
 	Container string `yaml:"container,omitempty"`
 	// Command is the command to execute inside the container.
 	Command []string `yaml:"command"`
+	// Stdin is a file sent to the command's standard input, as it is: nothing
+	// in it is expanded. Relative paths resolve from the directory of the file
+	// that declares the entry: an include file's own.
+	Stdin string `yaml:"stdin,omitempty"`
 	// Capture saves the output, after any extractor and without surrounding
 	// space, for later checks: ${{ env.NAME }}. Saved once the assertions pass.
 	Capture string `yaml:"capture,omitempty"`
@@ -1429,6 +1433,10 @@ type KubectlPortForward struct {
 	// moment to stabilise after the connection is established.
 	// Must be a valid Go duration string (e.g. "2s", "5s").
 	Wait string `yaml:"wait,omitempty"`
+	// Capture saves the response body, after any extractor, for later checks:
+	// ${{ env.NAME }}. Saved once the assertions pass, and only from a 2xx
+	// response with something to save.
+	Capture string `yaml:"capture,omitempty"`
 	// assert.Extractor selects one value from a command's output before assertions run.
 	assert.Extractor `yaml:",inline"`
 	// Assert checks the output: the comparisons conditions use.

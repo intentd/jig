@@ -24,7 +24,7 @@ type BlockOptions struct {
 	Config  *rest.Config         // for port-forward (SPDY dialer)
 	Dynamic dynamic.Interface    // for client-go-native get instead of kubectl subprocess
 	Mapper  apimeta.RESTMapper   // resolves kind strings to GVR for the dynamic path
-	// Capture saves what a get's or an exec's capture: captured, once its
+	// Capture saves what a get's, exec's or port-forward's capture: captured, once its
 	// checks pass.
 	Capture func(map[string]string)
 }
@@ -72,7 +72,11 @@ func reads(o BlockOptions) []entry {
 	}
 	for i, e := range k.PortForward {
 		add("port-forward", i, func(ctx context.Context) (string, error) {
-			return readPortForward(ctx, cs, o.Config, e, env, workDir)
+			out, err := readPortForward(ctx, cs, o.Config, e, env, workDir)
+			if err == nil && e.Capture != "" && o.Capture != nil {
+				o.Capture(map[string]string{e.Capture: out})
+			}
+			return out, err
 		})
 	}
 	for i, e := range k.Events {

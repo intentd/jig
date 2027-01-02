@@ -137,7 +137,11 @@ func checksOf(e spec.Check) (checks []assertionPlan, only []string) {
 			add("kubectl.describe", obj(x.Kind, x.Name, x.LabelSelector, x.Namespace))
 		}
 		for _, x := range k.Exec {
-			add("kubectl.exec", obj("pod", x.Name, x.LabelSelector, x.Namespace)+": "+strings.Join(x.Command, " "))
+			cmd := strings.Join(x.Command, " ")
+			if x.Stdin != "" {
+				cmd += " < " + x.Stdin
+			}
+			add("kubectl.exec", obj("pod", x.Name, x.LabelSelector, x.Namespace)+": "+cmd)
 		}
 		for _, f := range k.PortForward {
 			target := "service " + f.Service

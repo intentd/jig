@@ -18,6 +18,36 @@
     "skipped": 1
   },
   "elapsed": "6s",
+  "suites": [
+    {
+      "name": "upgrade",
+      "path": "./upgrade/jig.yaml",
+      "result": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "elapsed": "2s"
+    },
+    {
+      "name": "db",
+      "path": "./db/jig.yaml",
+      "result": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      },
+      "elapsed": "1s",
+      "error": "migrate: apply ./job.yaml: exit status 1"
+    },
+    {
+      "name": "./broken/jig.yaml",
+      "path": "./broken/jig.yaml",
+      "error": "loading import ./broken/jig.yaml: no such file"
+    }
+  ],
   "warnings": [
     "onFailure: kubectl logs: no pods match app=shop"
   ],

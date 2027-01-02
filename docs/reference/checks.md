@@ -28,6 +28,21 @@ kubectl:
     - { kind: namespace, name: shop, dryRun: true, exitCode: 1, contains: protected }
 ```
 
+## A script in a pod
+
+Give `kubectl.exec` a script as a file with `stdin:`, rather than writing it inside `command:`:
+
+```yaml
+kubectl:
+  exec:
+    - labelSelector: app=postgres
+      command: [psql, -U, postgres, -d, shop, -tA, -v, "id=${{ env.ORDER_ID }}"]
+      stdin: ./order.sql
+      equals: "2"
+```
+
+Nothing is copied into the container. The path is relative to the file that declares the entry. The file is sent as it is, with no `${{ env }}` expansion, so pass values in `command:` or read the container's own environment. Every retry sends it again, and checking the jig fails if it isn't there.
+
 ## Including kubectl entries
 
 Any list under `kubectl` (`get`, `logs`, `exec`, `port-forward`, `apply` and the rest) can take `include: <file>`, in a check, `onFailure` or `finally`. The file is written like a `kubectl:` block, and the include takes the list under the same key. So one file can hold a service's `get`, `logs` and `exec` checks, and each list includes it:
@@ -115,7 +130,8 @@ With a `labelSelector`, every object must match (`objects: all`, the default) or
 
 | Field | Where | Does |
 | --- | --- | --- |
-| `capture: NAME` | a `json:` entry, `kubectl.exec` | Saves the value at its path, or the command's output without surrounding space, for later checks: `${{ env.NAME }}`. |
+| `capture: NAME` | a `json:` entry, `kubectl.exec`, `kubectl.port-forward` | Saves the value at its path, the command's output, or a 2xx response body (after any extractor), without surrounding space, for later checks: `${{ env.NAME }}`. |
+| `stdin: ./file` | `kubectl.exec` | Sends the file to the command's standard input, such as a script to `python -` or SQL to `psql`. |
 | `stays: 2m` | check | After passing, the checks must keep passing for the window. |
 | `settles: 15s` | `kubectl.get` (one object) | The object's `resourceVersion` stops changing for the window. |
 | `snapshot: ./file.yaml` | `kubectl.get` (one object) | The object, without status and identity fields, equals the file. Written on the first run; `{file, update: true}` rewrites it on drift. |

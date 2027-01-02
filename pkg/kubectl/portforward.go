@@ -58,7 +58,14 @@ func readPortForward(ctx context.Context, cs kubernetes.Interface, cfg *rest.Con
 		}
 		return raw, nil
 	}
-	return raw, assertPortForwardOutput(ctx, workDir, raw, e, "pod/"+pod)
+	got, err := portForwardValue(ctx, workDir, raw, e, "pod/"+pod)
+	if err != nil || e.Capture == "" {
+		return raw, err
+	}
+	if strings.TrimSpace(got) == "" {
+		return raw, fmt.Errorf("port-forward pod/%s%s: nothing to capture as %s", pod, e.Path, e.Capture)
+	}
+	return strings.TrimSpace(got), nil
 }
 
 // resolveServicePod returns a pod the service would send traffic to: running,
@@ -209,6 +216,9 @@ func doPortForwardGoRaw(ctx context.Context, cfg *rest.Config, workDir, ns, pod 
 	if e.StatusCode != 0 {
 		return strconv.Itoa(resp.StatusCode), nil
 	}
+	if err := captureStatus(e, resp.StatusCode); err != nil {
+		return "", err
+	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", fmt.Errorf("port-forward %s: reading response: %w", reqURL, err)
@@ -218,6 +228,12 @@ func doPortForwardGoRaw(ctx context.Context, cfg *rest.Config, workDir, ns, pod 
 
 // assertPortForwardOutput applies json/jq/yq extraction and assertions to raw curl output.
 func assertPortForwardOutput(ctx context.Context, workDir, raw string, e spec.KubectlPortForward, target string) error {
+	_, err := portForwardValue(ctx, workDir, raw, e, target)
+	return err
+}
+
+// portForwardValue asserts the response and returns it as the extractor left it.
+func portForwardValue(ctx context.Context, workDir, raw string, e spec.KubectlPortForward, target string) (string, error) {
 	out, err := applyExtract(ctx, assert.ExtractRequest{
 		WorkDir:   workDir,
 		Output:    raw,
@@ -225,11 +241,20 @@ func assertPortForwardOutput(ctx context.Context, workDir, raw string, e spec.Ku
 	})
 
 	if err != nil {
-		return fmt.Errorf("kubectl port-forward %s%s: %w", target, e.Path, err)
+		return "", fmt.Errorf("kubectl port-forward %s%s: %w", target, e.Path, err)
 	}
 
 	if err := assertOutput(out, e.TextAssertion, e.Assert, fmt.Sprintf("kubectl port-forward %s%s", target, e.Path)); err != nil {
-		return err
+		return "", err
+	}
+	return out, nil
+}
+
+// captureStatus refuses to capture from a response that is not a success, so
+// an error page is never saved as the value.
+func captureStatus(e spec.KubectlPortForward, code int) error {
+	if e.Capture != "" && (code < 200 || code > 299) {
+		return fmt.Errorf("port-forward %s: HTTP %d, nothing captured as %s", e.Path, code, e.Capture)
 	}
 	return nil
 }

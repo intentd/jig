@@ -15,6 +15,12 @@
 | ❌ Failed | 1 |
 | ⏭ Skipped | 1 |
 
+| Suite | Passed | Time |
+|---|---|---|
+| ✅ upgrade | 1 / 1 | 2s |
+| ❌ db | 1 / 1 | 1s |
+| ❌ ./broken/jig.yaml | — | — |
+
 > ⛔ **Stopped** after 1 failure (step) — 3 of 4 checks run
 
 > 🔁 **1 check(s) needed a retry** — 1 extra attempt(s) total
