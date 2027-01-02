@@ -6,9 +6,12 @@ Notable changes to jig. It is before 1.0, so a minor version may change fields a
 
 ## v0.2.4
 
-### Fixed
+### Changed
 
+- Cleanup deletes each applied object once, however many manifests applied it.
 - A waiting check no longer prints the same failure on every poll when only its long output differs.
+
+### Fixed
 - Deleting from a file passes `-n` when a namespace is given.
 - A YAML alias works in an apply entry, an import and other entries, when its anchor is elsewhere in the file.
 
