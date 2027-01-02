@@ -1100,6 +1100,10 @@ type KubectlExec struct {
 	Container string `yaml:"container,omitempty"`
 	// Command is the command to execute inside the container.
 	Command []string `yaml:"command"`
+	// Stdin is a file sent to the command's standard input, as it is: nothing
+	// in it is expanded. Relative paths resolve from the directory of the file
+	// that declares the entry: an include file's own.
+	Stdin string `yaml:"stdin,omitempty"`
 	// Capture saves the output, after any extractor and without surrounding
 	// space, for later checks: ${{ env.NAME }}. Saved once the assertions pass.
 	Capture string `yaml:"capture,omitempty"`

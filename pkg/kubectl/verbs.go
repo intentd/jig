@@ -223,6 +223,7 @@ type ExecOptions struct {
 	Namespace string
 	Container string
 	Command   []string // argv after --
+	Stdin     string   // sent to the command; "" attaches no stdin
 	WorkDir   string
 	Env       env.Resolver
 }
@@ -233,9 +234,12 @@ func Exec(ctx context.Context, o ExecOptions) (string, error) {
 	if o.Container != "" {
 		args = append(args, "-c", o.Container)
 	}
+	if o.Stdin != "" {
+		args = append(args, "-i")
+	}
 	args = append(args, "--")
 	args = append(args, o.Command...)
-	return run(ctx, runOptions{args: args, workDir: o.WorkDir, env: o.Env})
+	return run(ctx, runOptions{args: args, workDir: o.WorkDir, env: o.Env, stdin: o.Stdin})
 }
 
 // DescribeOptions is one `kubectl describe <kind> [name|-l selector] -n <ns>`.

@@ -13,7 +13,7 @@ type KubectlInclude = Kubectl
 
 // ExpandIncludes is k with the include: entries of each of its lists
 // expanded, resolved against dir; the paths in the entries (apply, delete
-// and patch files, a get's snapshot) resolved from the file that holds them.
+// and patch files, an exec's stdin, a get's snapshot) resolved from the file that holds them.
 // A nil k stays nil.
 func (k *Kubectl) ExpandIncludes(dir string) (*Kubectl, error) {
 	if k == nil {
@@ -30,7 +30,10 @@ func (k *Kubectl) ExpandIncludes(dir string) (*Kubectl, error) {
 	if c.Describe, err = expandKubectl(c.Describe, dir, "describe", func(f Kubectl) []KubectlDescribe { return f.Describe }, nil); err != nil {
 		return nil, err
 	}
-	if c.Exec, err = expandKubectl(c.Exec, dir, "exec", func(f Kubectl) []KubectlExec { return f.Exec }, nil); err != nil {
+	if c.Exec, err = expandKubectl(c.Exec, dir, "exec", func(f Kubectl) []KubectlExec { return f.Exec }, func(x KubectlExec, d string) KubectlExec {
+		x.Stdin = resolvePath(d, x.Stdin)
+		return x
+	}); err != nil {
 		return nil, err
 	}
 	if c.PortForward, err = expandKubectl(c.PortForward, dir, "port-forward", func(f Kubectl) []KubectlPortForward { return f.PortForward }, nil); err != nil {

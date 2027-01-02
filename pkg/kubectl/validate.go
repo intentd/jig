@@ -52,6 +52,7 @@ func ValidateBlock(loc string, k *spec.Kubectl, baseDir string, post bool) []err
 	}
 	for j, e := range k.Exec {
 		errs = append(errs, validateKubectlExec(at("exec", j), e)...)
+		errs = append(errs, checkFile(at("exec", j), "stdin", e.Stdin, baseDir)...)
 	}
 	for j, p := range k.PortForward {
 		errs = append(errs, validateKubectlPortForward(at("port-forward", j), p, baseDir)...)
