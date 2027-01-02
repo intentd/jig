@@ -201,8 +201,8 @@ func (r *Runner) Run(ctx context.Context, expects spec.Checks) bool {
 			fmt.Printf("  ~ %s (skipped)\n", exp.Name)
 
 		case verifyErr != nil:
-			fmt.Printf("  %s %s (%s): %v\n",
-				failureMark(), exp.Name, caseElapsed.Round(time.Millisecond), verifyErr)
+			fmt.Printf("  %s %s (%s): %s\n",
+				failureMark(), exp.Name, caseElapsed.Round(time.Millisecond), Brief(verifyErr.Error()))
 			// A dry run changed nothing, so there is nothing to diagnose or
 			// clean up; onFailure and finally run shell the dry run cannot reach.
 			if !kubectl.DryRun() && exp.OnFailure != nil {

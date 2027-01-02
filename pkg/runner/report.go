@@ -28,7 +28,7 @@ func (r *runner) printReport(result *check.Result) {
 		for _, c := range failed {
 			fmt.Printf("  %s %-40s (%s)\n", failureMark(), c.Name, c.Elapsed.Round(time.Millisecond))
 			if c.Err != nil {
-				for _, line := range strings.Split(strings.TrimSpace(c.Err.Error()), "\n") {
+				for _, line := range strings.Split(check.Brief(strings.TrimSpace(c.Err.Error())), "\n") {
 					fmt.Printf("      %s\n", line)
 				}
 			}

@@ -91,7 +91,7 @@ func SuitePost(ctx context.Context, name string, block *spec.SideEffects, o Suit
 	vars := o.Contexts.Apply(spec.Check{}.ResolveEnv(o.Env))
 	if err := spec.Unresolved(vars, block); err != nil {
 		w := fmt.Sprintf("%s: %v", name, err)
-		fmt.Printf("\n  ! %s\n", w)
+		fmt.Printf("\n  ! %s\n", Brief(w))
 		return []string{w}
 	}
 	expanded := env.ExpandAll(vars, *block)

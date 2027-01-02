@@ -8,13 +8,14 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/intentd/jig"
+	"github.com/intentd/jig/pkg/check"
 	"github.com/intentd/tools/cluster"
 	"github.com/intentd/tools/fileio"
 )
 
 func runCmd() *cobra.Command {
 	var file, context, kindVersion, dryRun, report, keep, dataChart string
-	var useCurrent, replace bool
+	var useCurrent, replace, verbose bool
 	var workers, maxFailures, parallel int
 	var services []string
 	var disc discoveryFlags
@@ -42,6 +43,7 @@ one cluster, leaving out the ones that only import.`,
   jig run ./... --list`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			check.SetVerbose(verbose)
 			out := cmd.OutOrStdout()
 			var d *jig.Declaration
 			path := target(args, file)
@@ -135,6 +137,7 @@ one cluster, leaving out the ones that only import.`,
 	f.IntVar(&maxFailures, "max-failures", 0, "stop after N failed checks (0: run all)")
 	f.StringVar(&dryRun, "dry-run", "", "client: print what would run. server: send the writes to an existing cluster as server dry runs, skipping commands and assertions")
 	f.Lookup("dry-run").NoOptDefVal = "client"
+	f.BoolVar(&verbose, "verbose", false, "print a failing check's output in full; by default a long one is cut in the terminal (the report has all of it)")
 	f.StringVarP(&report, "report", "r", "", "also write the report to this file: JSON for .json, else Markdown (default report.md)")
 	f.Lookup("report").NoOptDefVal = "report.md"
 	return cmd

@@ -44,6 +44,7 @@ Each reads `jig.yaml` here, or the file or directory given as an argument or wit
 | `--data services-chart` | The `data-services` chart for `data`: an `oci://` reference or a local chart directory (default: the chart jig pins). |
 | `--workers`, `--kind-version` | Shape a cluster the run creates. |
 | `--max-failures` | Stop after N failed checks. |
+| `--verbose` | Print a failing check's output in full. By default a long one is cut to its start and end; the report always has all of it. |
 | `--replace` | When the jig is up (`jig up`), tear that down first; without, `jig run` refuses. |
 | `--dry-run` | `client` (the default): print what would run. `server`: send the writes to an existing cluster as server dry runs, skipping commands and assertions. |
 | `-r/--report` | Also write the report to a file: JSON for `.json`, JUnit XML for `.xml`, else Markdown (`report.md` when no name is given). |

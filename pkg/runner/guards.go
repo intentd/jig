@@ -27,7 +27,7 @@ func (r *runner) runGuards(ctx context.Context, exp *check.Runner, since time.Ti
 		err := r.guard(ctx, g, since)
 		c := check.CaseResult{Name: "guard: " + g.Name, Passed: err == nil, Err: err, Elapsed: time.Since(start)}
 		if err != nil {
-			fmt.Printf("  %s %s: %v\n", failureMark(), c.Name, err)
+			fmt.Printf("  %s %s: %s\n", failureMark(), c.Name, check.Brief(err.Error()))
 		} else {
 			fmt.Printf("  %s %s\n", successMark(), c.Name)
 		}

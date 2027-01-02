@@ -130,9 +130,9 @@ func attempt(ctx context.Context, sc spec.CheckScope, resolver *resolver.Resolve
 		// A poll's error is shown when it differs from the one before, so a
 		// failure that changes the cluster and then gives way to another is
 		// not hidden behind the last one.
-		if msg := err.Error(); msg != seen {
-			seen = msg
-			fmt.Printf("    not yet: %s\n", strings.ReplaceAll(msg, "\n", "\n      "))
+		if msg := err.Error(); pollKey(msg) != seen {
+			seen = pollKey(msg)
+			fmt.Printf("    not yet: %s\n", strings.ReplaceAll(Brief(msg), "\n", "\n      "))
 		}
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
