@@ -283,6 +283,10 @@ func validateKubectlPortForward(loc string, p spec.KubectlPortForward, baseDir s
 
 	errs = append(errs, checkFile(loc, "bodyFile", p.BodyFile, baseDir)...)
 
+	if p.Capture != "" && (p.Path == "" || p.StatusCode != 0) {
+		errs = append(errs, fmt.Errorf("%s: capture needs a path, and no statusCode", loc))
+	}
+
 	// statusCode vs. body assertions
 	if p.StatusCode != 0 {
 		if p.JQ != "" || p.YQ != "" || p.JSONPath != "" || hasAny {

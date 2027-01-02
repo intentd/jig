@@ -1429,6 +1429,10 @@ type KubectlPortForward struct {
 	// moment to stabilise after the connection is established.
 	// Must be a valid Go duration string (e.g. "2s", "5s").
 	Wait string `yaml:"wait,omitempty"`
+	// Capture saves the response body, after any extractor, for later checks:
+	// ${{ env.NAME }}. Saved once the assertions pass, and only from a 2xx
+	// response with something to save.
+	Capture string `yaml:"capture,omitempty"`
 	// assert.Extractor selects one value from a command's output before assertions run.
 	assert.Extractor `yaml:",inline"`
 	// Assert checks the output: the comparisons conditions use.

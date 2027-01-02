@@ -51,3 +51,28 @@ func TestExecCapture(t *testing.T) {
 		t.Fatalf("a failing entry captured %q, %v", got, err)
 	}
 }
+
+// What a port-forward captures is the extracted value, from a success only.
+func TestPortForwardCapture(t *testing.T) {
+	e := spec.KubectlPortForward{
+		Service: "api", Port: 80, Path: "/login", Capture: "TOKEN",
+		Extractor: assert.Extractor{JSONPath: ".access_token"},
+	}
+	got, err := portForwardValue(context.Background(), "", `{"access_token":"abc"}`, e, "pod/api")
+	if err != nil || got != "abc" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if err := captureStatus(e, 200); err != nil {
+		t.Fatal(err)
+	}
+	if err := captureStatus(e, 401); err == nil {
+		t.Fatal("captured from a 401")
+	}
+	if errs := validateKubectlPortForward("pf", e, ""); len(errs) > 0 {
+		t.Fatalf("capture alone: %v", errs)
+	}
+	e.StatusCode = 200
+	if errs := validateKubectlPortForward("pf", e, ""); len(errs) == 0 {
+		t.Fatal("capture with statusCode was accepted")
+	}
+}
