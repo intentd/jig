@@ -30,6 +30,7 @@ func toReport(r *check.Result) *report {
 		Command:  r.Command,
 		Result:   resultWithImports(r),
 		Elapsed:  r.DurationWithImports(),
+		Suites:   suiteReports(r),
 		Warnings: r.Warnings,
 		Cases:    cases,
 	}

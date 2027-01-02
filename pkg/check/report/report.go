@@ -48,6 +48,15 @@ type importReport struct {
 	Error  string  `json:"error,omitempty"`
 }
 
+// suiteReport is one import's totals, its own imports included.
+type suiteReport struct {
+	Name    string        `json:"name"`
+	Path    string        `json:"path"`
+	Result  *resultReport `json:"result,omitempty"`  // omitted when the import did not run
+	Elapsed string        `json:"elapsed,omitempty"` // omitted when the import did not run
+	Error   string        `json:"error,omitempty"`
+}
+
 type report struct {
 	Name      string         `json:"name"`
 	SpecPath  string         `json:"specPath,omitempty"`
@@ -59,6 +68,7 @@ type report struct {
 	Stop      *stopReport    `json:"stop,omitempty"`
 	Result    resultReport   `json:"result"`
 	Elapsed   string         `json:"elapsed"`
+	Suites    []suiteReport  `json:"suites,omitempty"`   // one line per import
 	Warnings  []string       `json:"warnings,omitempty"` // the suite onFailure's failures
 	Cases     []caseReport   `json:"cases,omitempty"`
 	Imports   []importReport `json:"imports,omitempty"`
@@ -90,4 +100,23 @@ func resultWithImports(r *check.Result) resultReport {
 	}
 
 	return result
+}
+
+// suiteReports summarizes each direct import, so its counts and time can be
+// read without going through its checks.
+func suiteReports(r *check.Result) []suiteReport {
+	var suites []suiteReport
+	for _, imp := range r.Imports {
+		item := suiteReport{Name: imp.Name(), Path: imp.Path}
+		if imp.Result != nil {
+			result := resultWithImports(imp.Result)
+			item.Result = &result
+			item.Elapsed = imp.Result.DurationWithImports()
+		}
+		if imp.Err != nil {
+			item.Error = imp.Err.Error()
+		}
+		suites = append(suites, item)
+	}
+	return suites
 }

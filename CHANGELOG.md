@@ -18,6 +18,7 @@ Notable changes to jig. It is before 1.0, so a minor version may change fields a
 - `capture: NAME` on a `kubectl.exec` entry saves the command's output for later checks.
 - `stdin: ./file` on a `kubectl.exec` entry sends a file to the command, such as a script to `python -`.
 - `capture: NAME` on a `kubectl.port-forward` entry saves the response, such as a sign-in token, for later checks.
+- The Markdown and JSON reports list each imported suite's result and time at the top; in JSON under `suites`.
 - `generated: true` on an apply entry, for a manifest written during the run, such as one an earlier step renders. Checking the jig doesn't require the file, it must exist when it is applied, and cleanup deletes from a copy of what was applied.
 
 ## v0.2.3

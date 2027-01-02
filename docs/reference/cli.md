@@ -79,7 +79,7 @@ The jigs run in path order, sharing one cluster the way a suite's imports do. A 
 
 ## The report
 
-The report is written even when standing it up or a step fails: Markdown for people and CI summaries, JSON for machines, JUnit XML for CI systems that show test results natively (GitLab, Jenkins, Azure DevOps, CircleCI, the GitHub test-report actions), by the report file's extension. It lists each check with its result, duration and last output, and each import as its own section.
+The report is written even when standing it up or a step fails: Markdown for people and CI summaries, JSON for machines, JUnit XML for CI systems that show test results natively (GitLab, Jenkins, Azure DevOps, CircleCI, the GitHub test-report actions), by the report file's extension. It lists each check with its result, duration and last output, and each import as its own section. With imports, Markdown and JSON also list each imported suite with its counts and time near the top (`suites` in JSON), ahead of the checks.
 
 ---
 

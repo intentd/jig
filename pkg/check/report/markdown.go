@@ -62,6 +62,8 @@ func writeMarkdown(r *check.Result, b *strings.Builder, level int) {
 	fmt.Fprintf(b, "| ❌ Failed | %d |\n", result.Failed)
 	fmt.Fprintf(b, "| ⏭ Skipped | %d |\n\n", result.Skipped)
 
+	writeSuites(b, r)
+
 	if f := r.SetupFailure; f != nil {
 		msg, _, _ := strings.Cut(f.Err, "\n")
 		fmt.Fprintf(b, "> ❌ **Setup failed** at `%s`: %s — %d of %d checks run\n\n", f.At, msg, r.Total(), r.Planned)
@@ -185,6 +187,32 @@ func writeMarkdown(r *check.Result, b *strings.Builder, level int) {
 	}
 
 	fmt.Fprintf(b, "**%s**\n\n", summaryWithImports(r))
+}
+
+// writeSuites tables each import's outcome, count and time, ahead of the
+// checks. Each suite's checks follow in its own section.
+func writeSuites(b *strings.Builder, r *check.Result) {
+	if !r.WithImports() {
+		return
+	}
+
+	b.WriteString("| Suite | Passed | Time |\n|---|---|---|\n")
+	for _, imp := range r.Imports {
+		mark := "✅"
+		if !imp.Passed() {
+			mark = "❌"
+		}
+
+		score, elapsed := "—", "—"
+		if imp.Result != nil {
+			result := resultWithImports(imp.Result)
+			score = fmt.Sprintf("%d / %d", result.Passed, result.Total)
+			elapsed = imp.Result.DurationWithImports()
+		}
+
+		fmt.Fprintf(b, "| %s %s | %s | %s |\n", mark, imp.Name(), score, elapsed)
+	}
+	b.WriteString("\n")
 }
 
 // summaryWithImports is the closing line: the same counts as the Result
