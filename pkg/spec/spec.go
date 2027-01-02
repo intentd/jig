@@ -974,6 +974,10 @@ type KubectlGet struct {
 	// Format outputs the full resource as yaml or json for looser substring assertions.
 	// Ignored when field is set. Use with jq (json) or yq (yaml) for structured extraction.
 	Format string `yaml:"format,omitempty"` // yaml | json
+	// Capture saves what jsonPath, jq, yq or field selects for later checks:
+	// ${{ env.NAME }}. Saved once the assertions pass; json: entries capture
+	// several values.
+	Capture string `yaml:"capture,omitempty"`
 	// assert.Extractor selects one value from a command's output before assertions run.
 	assert.Extractor `yaml:",inline"`
 	// Assert checks the output: the comparisons conditions use.

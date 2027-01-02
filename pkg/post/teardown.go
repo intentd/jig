@@ -67,10 +67,13 @@ func Teardown(ctx context.Context, undos Undos) {
 		return
 	}
 	fmt.Printf("\n→ Cleaning up resources...\n")
+	// Objects already deleted: applying a manifest again doesn't make a
+	// second object, so it is deleted once.
+	gone := map[objectKey]bool{}
 
 	for i := len(undos) - 1; i >= 0; i-- {
 		if u := undos[i]; u.Path != "" && !u.Keep {
-			deleteCustomResources(ctx, u.Path, u.Namespace)
+			deleteCustomResources(ctx, u.Path, u.Namespace, gone)
 		}
 	}
 	for i := len(undos) - 1; i >= 0; i-- {
@@ -90,7 +93,7 @@ func Teardown(ctx context.Context, undos Undos) {
 		case u.Object != nil:
 			deleteNow(ctx, u.Label, kubectl.DeleteOptions{Kind: u.Object.Kind, Name: u.Object.Name, Namespace: u.Object.Namespace})
 		case u.Path != "":
-			deleteStep(ctx, fmt.Sprintf("Deleting %s...", u.Label), u.Path, u.Namespace)
+			deleteOnce(ctx, u, gone)
 		}
 		if u.File && u.Path != "" {
 			os.Remove(u.Path)
@@ -116,51 +119,119 @@ func deleteNow(ctx context.Context, label string, o kubectl.DeleteOptions) {
 	sp.Success()
 }
 
-func deleteStep(ctx context.Context, msg, path, namespace string) {
+// objectKey names one object in the cluster, whatever version names it.
+type objectKey struct{ group, kind, namespace, name string }
+
+func keyOf(d manifestDoc, namespace string) objectKey {
+	group, _, ok := strings.Cut(d.apiVersion, "/")
+	if !ok {
+		group = ""
+	}
+	if d.namespace != "" {
+		namespace = d.namespace
+	}
+	return objectKey{group, d.kind, namespace, d.name}
+}
+
+// deleteOnce deletes the manifest of u, less the objects already in gone. A
+// manifest it can't read, such as a directory, is deleted as it is.
+func deleteOnce(ctx context.Context, u Undo, gone map[objectKey]bool) {
+	msg := fmt.Sprintf("Deleting %s...", u.Label)
+	docs, err := manifestDocs(u.Path)
+	if err != nil || len(docs) == 0 {
+		deleteStep(ctx, msg, u.Path, u.Namespace)
+		return
+	}
+	var left []manifestDoc
+	for _, d := range docs {
+		// Without a name (a List, generateName) there is no telling.
+		if d.name == "" || !gone[keyOf(d, u.Namespace)] {
+			left = append(left, d)
+		}
+	}
+	if len(left) == 0 {
+		fmt.Printf("  %s %s: already deleted\n", successMark(), u.Label)
+		return
+	}
+	path := u.Path
+	if len(left) < len(docs) {
+		tmp, err := writeDocs(left)
+		if err == nil {
+			defer os.Remove(tmp)
+			path = tmp
+		}
+	}
+	if deleteStep(ctx, msg, path, u.Namespace) {
+		for _, d := range left {
+			gone[keyOf(d, u.Namespace)] = true
+		}
+	}
+}
+
+// writeDocs writes docs to a temporary manifest and returns its name.
+func writeDocs(docs []manifestDoc) (string, error) {
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	for _, d := range docs {
+		if err := enc.Encode(d.node); err != nil {
+			return "", err
+		}
+	}
+	if err := enc.Close(); err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp("", "jig-delete-*.yaml")
+	if err != nil {
+		return "", err
+	}
+	_, err = tmp.Write(buf.Bytes())
+	if err := errors.Join(err, tmp.Close()); err != nil {
+		os.Remove(tmp.Name())
+		return "", err
+	}
+	return tmp.Name(), nil
+}
+
+// deleteStep deletes path and reports whether it did.
+func deleteStep(ctx context.Context, msg, path, namespace string) bool {
 	sp := startSpinner(msg)
 	onTimeout := func() { sp.Update(strings.TrimSuffix(msg, "...") + " (finalizers cleared)") }
 	if err := deleteManifest(ctx, path, namespace, onTimeout); err != nil {
 		sp.Failure()
 		fmt.Printf("    %v\n", err)
-		return
+		return false
 	}
 	sp.Success()
+	return true
 }
 
 // deleteCustomResources deletes the custom resources in path and leaves
 // everything else for the later teardown steps.
-func deleteCustomResources(ctx context.Context, path, namespace string) {
+func deleteCustomResources(ctx context.Context, path, namespace string, gone map[objectKey]bool) {
 	docs, err := manifestDocs(path)
 	if err != nil {
 		return
 	}
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	n := 0
+	var custom []manifestDoc
 	for _, d := range docs {
-		if isCustomGroup(d.apiVersion) {
-			if err := enc.Encode(d.node); err != nil {
-				return
-			}
-			n++
+		if isCustomGroup(d.apiVersion) && (d.name == "" || !gone[keyOf(d, namespace)]) {
+			custom = append(custom, d)
 		}
 	}
-	if err := enc.Close(); err != nil || n == 0 {
+	if len(custom) == 0 {
 		return
 	}
-
-	tmp, err := os.CreateTemp("", "inrun-e2e-crs-*.yaml")
+	tmp, err := writeDocs(custom)
 	if err != nil {
 		return
 	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(buf.Bytes()); err != nil {
-		tmp.Close()
-		return
-	}
-	tmp.Close()
+	defer os.Remove(tmp)
 
-	deleteStep(ctx, fmt.Sprintf("Deleting custom resources from %s...", filepath.Base(path)), tmp.Name(), namespace)
+	if deleteStep(ctx, fmt.Sprintf("Deleting custom resources from %s...", filepath.Base(path)), tmp, namespace) {
+		for _, d := range custom {
+			gone[keyOf(d, namespace)] = true
+		}
+	}
 }
 
 // deleteManifest deletes everything in path. If the delete times out, it
@@ -238,6 +309,7 @@ type manifestDoc struct {
 	apiVersion string
 	kind       string
 	name       string
+	namespace  string
 }
 
 // manifestDocs splits the manifest at path into its documents.
@@ -260,13 +332,14 @@ func manifestDocs(path string) ([]manifestDoc, error) {
 			APIVersion string `yaml:"apiVersion"`
 			Kind       string `yaml:"kind"`
 			Metadata   struct {
-				Name string `yaml:"name"`
+				Name      string `yaml:"name"`
+				Namespace string `yaml:"namespace"`
 			} `yaml:"metadata"`
 		}
 		if err := node.Decode(&meta); err != nil || meta.Kind == "" {
 			continue
 		}
-		docs = append(docs, manifestDoc{node: &node, apiVersion: meta.APIVersion, kind: meta.Kind, name: meta.Metadata.Name})
+		docs = append(docs, manifestDoc{node: &node, apiVersion: meta.APIVersion, kind: meta.Kind, name: meta.Metadata.Name, namespace: meta.Metadata.Namespace})
 	}
 }
 

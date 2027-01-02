@@ -44,7 +44,7 @@ func readGet(ctx context.Context, cs kubernetes.Interface, dyn dynamic.Interface
 			fmt.Printf("    %s\n", strings.ReplaceAll(note, "\n", "\n    "))
 		}
 	}
-	if (e.Settles != "" || e.Snapshot != nil) && len(e.Match) == 0 && !hasAssertion(e.TextAssertion, e.Assert, e.JSON) {
+	if (e.Settles != "" || e.Snapshot != nil) && e.Capture == "" && len(e.Match) == 0 && !hasAssertion(e.TextAssertion, e.Assert, e.JSON) {
 		return "", nil
 	}
 	if len(e.Match) > 0 {

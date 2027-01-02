@@ -130,7 +130,7 @@ With a `labelSelector`, every object must match (`objects: all`, the default) or
 
 | Field | Where | Does |
 | --- | --- | --- |
-| `capture: NAME` | a `json:` entry, `kubectl.exec`, `kubectl.port-forward` | Saves the value at its path, the command's output, or a 2xx response body (after any extractor), without surrounding space, for later checks: `${{ env.NAME }}`. |
+| `capture: NAME` | a `json:` entry, `kubectl.get`, `kubectl.exec`, `kubectl.port-forward` | Saves the value at its path, the command's output, or a 2xx response body (after any extractor), without surrounding space, for later checks: `${{ env.NAME }}`. |
 | `stdin: ./file` | `kubectl.exec` | Sends the file to the command's standard input, such as a script to `python -` or SQL to `psql`. |
 | `stays: 2m` | check | After passing, the checks must keep passing for the window. |
 | `settles: 15s` | `kubectl.get` (one object) | The object's `resourceVersion` stops changing for the window. |
