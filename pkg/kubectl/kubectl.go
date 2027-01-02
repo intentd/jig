@@ -47,9 +47,15 @@ func reads(o BlockOptions) []entry {
 	for i, e := range k.Get {
 		add("get", i, func(ctx context.Context) (string, error) {
 			out, err := readGet(ctx, cs, dyn, mapper, e, env, workDir)
+			if err == nil && e.Capture != "" && strings.TrimSpace(out) == "" {
+				err = fmt.Errorf("kubectl get %s/%s: nothing to capture as %s", e.Kind, e.Name, e.Capture)
+			}
 			if err == nil && o.Capture != nil {
 				if c := e.JSON.Captured(out); c != nil {
 					o.Capture(c)
+				}
+				if e.Capture != "" {
+					o.Capture(map[string]string{e.Capture: strings.TrimSpace(out)})
 				}
 			}
 			return out, err

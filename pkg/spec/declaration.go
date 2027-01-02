@@ -350,6 +350,9 @@ func (d *Declaration) Captures() map[string]bool {
 		if check.Kubectl != nil {
 			for _, get := range check.Kubectl.Get {
 				add(get.JSON)
+				if get.Capture != "" {
+					out[get.Capture] = true
+				}
 			}
 			for _, forward := range check.Kubectl.PortForward {
 				if forward.Capture != "" {

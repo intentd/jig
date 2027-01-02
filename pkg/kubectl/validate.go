@@ -126,9 +126,9 @@ func validateKubectlGet(loc string, g spec.KubectlGet) []error {
 
 	if len(g.Match) > 0 {
 		// match reads the whole object: it stands alone.
-		if g.Field != "" || g.Format != "" || g.Extractor.IsSet() ||
+		if g.Field != "" || g.Format != "" || g.Extractor.IsSet() || g.Capture != "" ||
 			hasAssertion(g.TextAssertion, g.Assert, g.JSON) {
-			errs = append(errs, fmt.Errorf("%s: match checks the whole object; field, format, jsonPath, jq, yq and other assertions go in a get of their own", loc))
+			errs = append(errs, fmt.Errorf("%s: match checks the whole object; field, format, jsonPath, jq, yq, capture and other assertions go in a get of their own", loc))
 		}
 		for _, j := range spec.MatchAssertions(g.Match) {
 			for _, e := range j.Expr {
@@ -162,7 +162,7 @@ func validateKubectlGet(loc string, g spec.KubectlGet) []error {
 		errs = append(errs, fmt.Errorf("%s: settles needs one object: set name", loc))
 	}
 	whole := g.Settles != "" || g.Snapshot != nil
-	if len(g.Match) == 0 && !whole && !hasAssertion(g.TextAssertion, g.Assert, g.JSON) && !objectLevel {
+	if len(g.Match) == 0 && !whole && g.Capture == "" && !hasAssertion(g.TextAssertion, g.Assert, g.JSON) && !objectLevel {
 		errs = append(errs, errNeedsAssertion(loc, assertionListMsg))
 	}
 
@@ -175,7 +175,7 @@ func validateKubectlGet(loc string, g spec.KubectlGet) []error {
 	if g.YQ != "" && g.Format != "yaml" {
 		errs = append(errs, fmt.Errorf("%s: yq requires format: yaml", loc))
 	}
-	if g.JSONPath != "" && !hasAssertion(g.TextAssertion, g.Assert, g.JSON) {
+	if g.JSONPath != "" && g.Capture == "" && !hasAssertion(g.TextAssertion, g.Assert, g.JSON) {
 		errs = append(errs, errNeedsAssertion(loc, "jsonPath requires an assertion"))
 	}
 
